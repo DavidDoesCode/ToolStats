@@ -46,17 +46,17 @@ public class PlayerFish implements Listener {
         this.toolStats = toolStats;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onFish(PlayerFishEvent event) {
-        if (event.isCancelled()) {
-            return;
-        }
         // only listen to when a player catches a fish
         if (event.getState() != PlayerFishEvent.State.CAUGHT_FISH) {
             return;
         }
 
         Player player = event.getPlayer();
+        if (!toolStats.configTools.checkWorld(player.getWorld().getName())) {
+            return;
+        }
         if (player.getGameMode() == GameMode.CREATIVE && !toolStats.config.getBoolean("allow-creative")) {
             return;
         }
@@ -70,16 +70,7 @@ public class PlayerFish implements Listener {
         // update the fishing rod!
         ItemMeta newFishingRod = toolStats.itemLore.updateFishCaught(fishingRod, 1);
         if (newFishingRod != null) {
-            PlayerInventory inventory = player.getInventory();
-            boolean isMain = inventory.getItemInMainHand().getType() == Material.FISHING_ROD;
-            boolean isOffHand = inventory.getItemInOffHand().getType() == Material.FISHING_ROD;
-            if (isMain && isOffHand) {
-                inventory.getItemInMainHand().setItemMeta(newFishingRod);
-            } else if (isMain) {
-                inventory.getItemInMainHand().setItemMeta(newFishingRod);
-            } else if (isOffHand) {
-                inventory.getItemInOffHand().setItemMeta(newFishingRod);
-            }
+            fishingRod.setItemMeta(newFishingRod);
         }
 
         // check if the player caught an item
@@ -117,7 +108,7 @@ public class PlayerFish implements Listener {
         }
         PersistentDataContainer container = meta.getPersistentDataContainer();
 
-        if (container.has(toolStats.timeCreated, PersistentDataType.LONG) || container.has(toolStats.itemOwner, PersistentDataType.LONG)) {
+        if (container.has(toolStats.toolStatsKeys.getTimeCreated(), PersistentDataType.LONG) || container.has(toolStats.toolStatsKeys.getItemOwner(), new UUIDDataType())) {
             return null;
         }
 
@@ -132,8 +123,8 @@ public class PlayerFish implements Listener {
         // if creation date is enabled, add it
         Component creationDate = toolStats.itemLore.formatCreationTime(timeCreated, 5, newItem);
         if (creationDate != null) {
-            container.set(toolStats.timeCreated, PersistentDataType.LONG, timeCreated);
-            container.set(toolStats.originType, PersistentDataType.INTEGER, 5);
+            container.set(toolStats.toolStatsKeys.getTimeCreated(), PersistentDataType.LONG, timeCreated);
+            container.set(toolStats.toolStatsKeys.getOriginType(), PersistentDataType.INTEGER, 5);
             lore.add(creationDate);
             meta.lore(lore);
         }
@@ -141,8 +132,8 @@ public class PlayerFish implements Listener {
         // if ownership is enabled, add it
         Component itemOwner = toolStats.itemLore.formatOwner(owner.getName(), 5, newItem);
         if (itemOwner != null) {
-            container.set(toolStats.itemOwner, new UUIDDataType(), owner.getUniqueId());
-            container.set(toolStats.originType, PersistentDataType.INTEGER, 5);
+            container.set(toolStats.toolStatsKeys.getItemOwner(), new UUIDDataType(), owner.getUniqueId());
+            container.set(toolStats.toolStatsKeys.getOriginType(), PersistentDataType.INTEGER, 5);
             lore.add(itemOwner);
             meta.lore(lore);
         }
@@ -150,7 +141,7 @@ public class PlayerFish implements Listener {
         // if hash is enabled, add it
         if (toolStats.config.getBoolean("generate-hash-for-items")) {
             String hash = toolStats.hashMaker.makeHash(newItem.getType(), owner.getUniqueId(), timeCreated);
-            container.set(toolStats.hash, PersistentDataType.STRING, hash);
+            container.set(toolStats.toolStatsKeys.getHash(), PersistentDataType.STRING, hash);
         }
 
         newItem.setItemMeta(meta);

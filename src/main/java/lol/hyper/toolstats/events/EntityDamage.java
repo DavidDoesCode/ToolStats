@@ -29,6 +29,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.projectiles.ProjectileSource;
 
@@ -45,13 +46,13 @@ public class EntityDamage implements Listener {
         this.toolStats = toolStats;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
-        if (event.isCancelled()) {
+        if (!(event.getEntity() instanceof LivingEntity mobBeingAttacked)) {
             return;
         }
 
-        if (!(event.getEntity() instanceof LivingEntity mobBeingAttacked)) {
+        if (!toolStats.configTools.checkWorld(mobBeingAttacked.getWorld().getName())) {
             return;
         }
 
@@ -66,10 +67,27 @@ public class EntityDamage implements Listener {
         boolean playerBeingAttacked = mobBeingAttacked instanceof Player;
         double finalDamage = event.getFinalDamage();
         boolean modDied = mobBeingAttacked.getHealth() - finalDamage <= 0;
+        EntityType mobAttackedType = event.getEntityType();
+        boolean critical = event.isCritical();
+
+        if (playerBeingAttacked) {
+            Player player = (Player) event.getEntity();
+            if (player.getGameMode() == GameMode.CREATIVE && !toolStats.config.getBoolean("allow-creative")) {
+                return;
+            }
+            if (player.isBlocking()) {
+                double blockedDamage = -event.getDamage(EntityDamageEvent.DamageModifier.BLOCKING);
+                updateShieldDamage(player.getInventory(), blockedDamage);
+            }
+        }
 
         // player attacks something
         if (playerAttacking) {
-            PlayerInventory playerAttackingInventory = ((Player) damager).getInventory();
+            Player player = (Player) damager;
+            if (player.getGameMode() == GameMode.CREATIVE && !toolStats.config.getBoolean("allow-creative")) {
+                return;
+            }
+            PlayerInventory playerAttackingInventory = player.getInventory();
             // make sure the item the player used is an item we want
             if (!toolStats.itemChecker.isMeleeWeapon(playerAttackingInventory.getItemInMainHand().getType())) {
                 return;
@@ -78,14 +96,25 @@ public class EntityDamage implements Listener {
             // update their weapon's damage
             updateWeaponDamage(playerAttackingInventory, event.getFinalDamage());
 
+            // if the player crit
+            if (critical) {
+                updateCriticalStrikes(playerAttackingInventory);
+            }
+
             // the mob the player attacked died
             if (modDied) {
                 // player killed another player
                 if (playerBeingAttacked) {
-                    updateWeaponKills(playerAttackingInventory, "player");
+                    updateWeaponKills(playerAttackingInventory, "player", null);
                 } else {
                     // player kills a regular mob
-                    updateWeaponKills(playerAttackingInventory, "mob");
+                    updateWeaponKills(playerAttackingInventory, "mob", mobBeingAttacked);
+                    if (mobAttackedType == EntityType.WITHER) {
+                        updateBossesKilled(playerAttackingInventory, "wither", mobBeingAttacked);
+                    }
+                    if (mobAttackedType == EntityType.ENDER_DRAGON) {
+                        updateBossesKilled(playerAttackingInventory, "enderdragon", mobBeingAttacked);
+                    }
                 }
             }
 
@@ -96,7 +125,10 @@ public class EntityDamage implements Listener {
         // something was hit by a trident
         if (damager instanceof Trident trident) {
             ProjectileSource source = trident.getShooter();
-            if (source instanceof Player) {
+            if (source instanceof Player player) {
+                if (player.getGameMode() == GameMode.CREATIVE && !toolStats.config.getBoolean("allow-creative")) {
+                    return;
+                }
                 // update the trident's tracked damage
                 updateTridentDamage(trident, finalDamage);
 
@@ -104,10 +136,16 @@ public class EntityDamage implements Listener {
                 if (modDied) {
                     // if the trident killed a player, update the kills
                     if (playerBeingAttacked) {
-                        updateTridentKills(trident, "player");
+                        updateTridentKills(trident, "player", null);
                     } else {
                         // the trident killed a mob, update the kills
-                        updateTridentKills(trident, "mob");
+                        updateTridentKills(trident, "mob", mobBeingAttacked);
+                        if (mobAttackedType == EntityType.WITHER) {
+                            updateBossesKilled(player.getInventory(), "wither", mobBeingAttacked);
+                        }
+                        if (mobAttackedType == EntityType.ENDER_DRAGON) {
+                            updateBossesKilled(player.getInventory(), "enderdragon", mobBeingAttacked);
+                        }
                     }
                 }
 
@@ -122,6 +160,9 @@ public class EntityDamage implements Listener {
 
             // a player shot the arrow
             if (source instanceof Player shootingPlayer) {
+                if (shootingPlayer.getGameMode() == GameMode.CREATIVE && !toolStats.config.getBoolean("allow-creative")) {
+                    return;
+                }
                 // update the player's bow damage
                 updateBowDamage(shootingPlayer.getInventory(), finalDamage);
 
@@ -129,15 +170,21 @@ public class EntityDamage implements Listener {
                 if (modDied) {
                     if (playerBeingAttacked) {
                         // player killed another player with an arrow
-                        updateBowKills(shootingPlayer.getInventory(), "player");
+                        updateBowKills(shootingPlayer.getInventory(), "player", null);
                     } else {
                         // player killed mob with an arrow
-                        updateBowKills(shootingPlayer.getInventory(), "mob");
+                        updateBowKills(shootingPlayer.getInventory(), "mob", mobBeingAttacked);
+                        if (mobAttackedType == EntityType.WITHER) {
+                            updateBossesKilledByBow(shootingPlayer.getInventory(), "wither", mobBeingAttacked);
+                        }
+                        if (mobAttackedType == EntityType.ENDER_DRAGON) {
+                            updateBossesKilledByBow(shootingPlayer.getInventory(), "enderdragon", mobBeingAttacked);
+                        }
                     }
                 }
 
                 trackedMobs.add(mobBeingAttacked.getUniqueId());
-                Bukkit.getGlobalRegionScheduler().runDelayed(toolStats, scheduledTask -> trackedMobs.remove(mobBeingAttacked.getUniqueId()), 20);
+                Bukkit.getGlobalRegionScheduler().runDelayed(toolStats, _ -> trackedMobs.remove(mobBeingAttacked.getUniqueId()), 20);
             }
         }
     }
@@ -185,71 +232,70 @@ public class EntityDamage implements Listener {
             return;
         }
 
-        boolean isMain = playerInventory.getItemInMainHand().getType() == Material.BOW || playerInventory.getItemInMainHand().getType() == Material.CROSSBOW;
-        boolean isOffHand = playerInventory.getItemInOffHand().getType() == Material.BOW || playerInventory.getItemInOffHand().getType() == Material.CROSSBOW;
         ItemMeta newBowDamage = toolStats.itemLore.updateWeaponDamage(heldBow, damage, false);
-        //toolStats.logger.info(newBowDamage.toString());
-
         // player is shooting another player
         if (newBowDamage != null) {
-            if (isMain && isOffHand) {
-                playerInventory.getItemInMainHand().setItemMeta(newBowDamage);
-            } else if (isMain) {
-                playerInventory.getItemInMainHand().setItemMeta(newBowDamage);
-            } else if (isOffHand) {
-                playerInventory.getItemInOffHand().setItemMeta(newBowDamage);
-            }
+            heldBow.setItemMeta(newBowDamage);
         }
     }
 
-    private void updateBowKills(PlayerInventory playerInventory, String type) {
+    private void updateBowKills(PlayerInventory playerInventory, String type, LivingEntity entity) {
         ItemStack heldBow = toolStats.itemChecker.getBow(playerInventory);
         if (heldBow == null) {
             return;
         }
 
-        boolean isMain = playerInventory.getItemInMainHand().getType() == Material.BOW || playerInventory.getItemInMainHand().getType() == Material.CROSSBOW;
-        boolean isOffHand = playerInventory.getItemInOffHand().getType() == Material.BOW || playerInventory.getItemInOffHand().getType() == Material.CROSSBOW;
-
         if (type.equalsIgnoreCase("mob")) {
             // player is shooting a mob
+            if (toolStats.roseStacker != null) {
+                toolStats.roseStacker.countMobs(entity, count -> {
+                    ItemMeta newBow = toolStats.itemLore.updateMobKills(heldBow, count);
+                    if (newBow != null) {
+                        heldBow.setItemMeta(newBow);
+                    }
+                });
+                return;
+            }
             ItemMeta newBow = toolStats.itemLore.updateMobKills(heldBow, 1);
             if (newBow != null) {
-                if (isMain && isOffHand) {
-                    playerInventory.getItemInMainHand().setItemMeta(newBow);
-                } else if (isMain) {
-                    playerInventory.getItemInMainHand().setItemMeta(newBow);
-                } else if (isOffHand) {
-                    playerInventory.getItemInOffHand().setItemMeta(newBow);
-                }
+                heldBow.setItemMeta(newBow);
             }
         }
 
         if (type.equalsIgnoreCase("player")) {
             ItemMeta newBowKills = toolStats.itemLore.updatePlayerKills(heldBow, 1);
             if (newBowKills != null) {
-                if (isMain && isOffHand) {
-                    playerInventory.getItemInMainHand().setItemMeta(newBowKills);
-                } else if (isMain) {
-                    playerInventory.getItemInMainHand().setItemMeta(newBowKills);
-                } else if (isOffHand) {
-                    playerInventory.getItemInOffHand().setItemMeta(newBowKills);
-                }
+                heldBow.setItemMeta(newBowKills);
             }
         }
     }
 
-    private void updateTridentKills(Trident trident, String type) {
+    private void updateTridentKills(Trident trident, String type, LivingEntity entity) {
         ItemStack newTrident = trident.getItemStack();
-        ItemMeta newKills;
         if (type.equalsIgnoreCase("player")) {
-            newKills = toolStats.itemLore.updatePlayerKills(trident.getItemStack(), 1);
-        } else {
-            newKills = toolStats.itemLore.updateMobKills(trident.getItemStack(), 1);
+            ItemMeta newTridentMeta = toolStats.itemLore.updatePlayerKills(trident.getItemStack(), 1);
+            if (newTridentMeta != null) {
+                newTrident.setItemMeta(newTridentMeta);
+                trident.setItemStack(newTrident);
+            }
+            return;
         }
-        if (newKills != null) {
-            newTrident.setItemMeta(newKills);
-            trident.setItemStack(newTrident);
+        if (type.equalsIgnoreCase("mob")) {
+            if (toolStats.roseStacker != null) {
+                toolStats.roseStacker.countMobs(entity, count -> {
+                    ItemMeta newTridentMeta = toolStats.itemLore.updateMobKills(newTrident, count);
+                    if (newTridentMeta != null) {
+                        newTrident.setItemMeta(newTridentMeta);
+                        trident.setItemStack(newTrident);
+                    }
+                });
+                return;
+            }
+            ItemMeta newTridentMeta = toolStats.itemLore.updateMobKills(trident.getItemStack(), 1);
+            if (newTridentMeta != null) {
+                newTrident.setItemMeta(newTridentMeta);
+                trident.setItemStack(newTrident);
+            }
         }
     }
 
@@ -270,17 +316,92 @@ public class EntityDamage implements Listener {
         }
     }
 
-    private void updateWeaponKills(PlayerInventory playerInventory, String type) {
+    private void updateWeaponKills(PlayerInventory playerInventory, String type, LivingEntity entity) {
         ItemStack heldWeapon = playerInventory.getItemInMainHand();
-        ItemMeta newHeldWeaponMeta = null;
         if (type.equalsIgnoreCase("player")) {
-            newHeldWeaponMeta = toolStats.itemLore.updatePlayerKills(heldWeapon, 1);
+            ItemMeta newHeldWeaponMeta = toolStats.itemLore.updatePlayerKills(heldWeapon, 1);
+            if (newHeldWeaponMeta != null) {
+                playerInventory.getItemInMainHand().setItemMeta(newHeldWeaponMeta);
+            }
+            return;
         }
         if (type.equalsIgnoreCase("mob")) {
-            newHeldWeaponMeta = toolStats.itemLore.updateMobKills(heldWeapon, 1);
+            if (toolStats.roseStacker != null) {
+                toolStats.roseStacker.countMobs(entity, count -> {
+                    ItemMeta newHeldWeaponMeta = toolStats.itemLore.updateMobKills(heldWeapon, count);
+                    if (newHeldWeaponMeta != null) {
+                        heldWeapon.setItemMeta(newHeldWeaponMeta);
+                    }
+                });
+            } else {
+                ItemMeta newHeldWeaponMeta = toolStats.itemLore.updateMobKills(heldWeapon, 1);
+                if (newHeldWeaponMeta != null) {
+                    playerInventory.getItemInMainHand().setItemMeta(newHeldWeaponMeta);
+                }
+            }
         }
+    }
+
+    private void updateBossesKilled(PlayerInventory playerInventory, String boss, LivingEntity entity) {
+        ItemStack heldWeapon = playerInventory.getItemInMainHand();
+        if (toolStats.roseStacker != null) {
+            toolStats.roseStacker.countMobs(entity, count -> {
+                ItemMeta newHeldWeaponMeta = toolStats.itemLore.updateBossesKilled(heldWeapon, count, boss);
+                if (newHeldWeaponMeta != null) {
+                    heldWeapon.setItemMeta(newHeldWeaponMeta);
+                }
+            });
+            return;
+        }
+        ItemMeta newHeldWeaponMeta = toolStats.itemLore.updateBossesKilled(heldWeapon, 1, boss);
         if (newHeldWeaponMeta != null) {
             playerInventory.getItemInMainHand().setItemMeta(newHeldWeaponMeta);
+        }
+    }
+
+    private void updateBossesKilledByBow(PlayerInventory playerInventory, String boss, LivingEntity entity) {
+        ItemStack heldBow = toolStats.itemChecker.getBow(playerInventory);
+        if (heldBow == null) {
+            return;
+        }
+
+        if (toolStats.roseStacker != null) {
+            toolStats.roseStacker.countMobs(entity, count -> {
+                ItemMeta newHeldWeaponMeta = toolStats.itemLore.updateBossesKilled(heldBow, count, boss);
+                if (newHeldWeaponMeta != null) {
+                    heldBow.setItemMeta(newHeldWeaponMeta);
+                }
+            });
+            return;
+        }
+
+        ItemMeta newHeldWeaponMeta = toolStats.itemLore.updateBossesKilled(heldBow, 1, boss);
+        if (newHeldWeaponMeta != null) {
+            heldBow.setItemMeta(newHeldWeaponMeta);
+        }
+    }
+
+    private void updateCriticalStrikes(PlayerInventory playerInventory) {
+        ItemStack heldWeapon = playerInventory.getItemInMainHand();
+        ItemMeta newHeldWeaponMeta = toolStats.itemLore.updateCriticalStrikes(heldWeapon, 1);
+        if (newHeldWeaponMeta != null) {
+            playerInventory.getItemInMainHand().setItemMeta(newHeldWeaponMeta);
+        }
+    }
+
+    private void updateShieldDamage(PlayerInventory playerInventory, double damage) {
+        ItemStack heldShield = toolStats.itemChecker.getShield(playerInventory);
+        if (heldShield == null) {
+            return;
+        }
+
+        int shieldDamage = (heldShield.getItemMeta() instanceof Damageable d) ? d.getDamage() : 0;
+        ItemMeta newShieldMeta = toolStats.itemLore.updateArmorDamage(heldShield, damage, false);
+        if (newShieldMeta != null) {
+            if (newShieldMeta instanceof Damageable dNew) {
+                dNew.setDamage(shieldDamage);
+            }
+            playerInventory.getItemInMainHand().setItemMeta(newShieldMeta);
         }
     }
 }

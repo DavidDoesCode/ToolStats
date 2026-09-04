@@ -70,6 +70,7 @@ public class ItemChecker {
         validItems.add(Material.CROSSBOW);
         validItems.add(Material.FISHING_ROD);
         validItems.add(Material.ELYTRA);
+        validItems.add(Material.SHIELD);
 
         // combine the lists
         validItems.addAll(armorItems);
@@ -142,12 +143,12 @@ public class ItemChecker {
      */
     public boolean checkTokens(PersistentDataContainer container, String targetToken) {
         // make sure the item has tokens
-        if (!container.has(toolStats.tokenApplied, PersistentDataType.STRING)) {
+        if (!container.has(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING)) {
             return false;
         }
 
         // get the tokens for this item
-        String tokens = container.get(toolStats.tokenApplied, PersistentDataType.STRING);
+        String tokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
         if (tokens == null) {
             return false;
         }
@@ -168,12 +169,12 @@ public class ItemChecker {
             return new String[0];
         }
         PersistentDataContainer container = meta.getPersistentDataContainer();
-        if (!container.has(toolStats.tokenApplied, PersistentDataType.STRING)) {
+        if (!container.has(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING)) {
             return new String[0];
         }
 
         // get the tokens for this item
-        String tokensRaw = container.get(toolStats.tokenApplied, PersistentDataType.STRING);
+        String tokensRaw = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
         if (tokensRaw == null) {
             return new String[0];
         }
@@ -197,12 +198,12 @@ public class ItemChecker {
         String[] tokens = getTokens(item);
         // there are no tokens
         if (tokens.length == 0) {
-            container.set(toolStats.tokenApplied, PersistentDataType.STRING, token);
+            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, token);
         } else {
             // other tokens exist, so add
             String[] newTokens = Arrays.copyOf(tokens, tokens.length + 1);
             newTokens[tokens.length] = token;
-            container.set(toolStats.tokenApplied, PersistentDataType.STRING, String.join(",", newTokens));
+            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
         }
         item.setItemMeta(meta);
         return item;
@@ -306,6 +307,64 @@ public class ItemChecker {
     }
 
     /**
+     * Get the player's axe.
+     *
+     * @param inventory Their inventory.
+     * @return Their axe, either main or offhand.
+     */
+    public @Nullable ItemStack getAxe(PlayerInventory inventory) {
+        ItemStack main = inventory.getItemInMainHand();
+        ItemStack offHand = inventory.getItemInOffHand();
+
+        boolean isMain = main.getType().toString().endsWith("_AXE");
+        boolean isOffHand = offHand.getType().toString().endsWith("_AXE");
+
+        // if the player is holding an axe in their main hand, use that one
+        // if the axe is in their offhand instead, use that one after checking main hand
+        // Minecraft prioritizes main hand if the player holds in both hands
+        if (isMain && isOffHand) {
+            return main;
+        }
+        if (isMain) {
+            return main;
+        }
+        if (isOffHand) {
+            return offHand;
+        }
+
+        return null;
+    }
+
+    /**
+     * Get the player's shield.
+     *
+     * @param inventory Their inventory.
+     * @return Their shield, either main or offhand.
+     */
+    public @Nullable ItemStack getShield(PlayerInventory inventory) {
+        ItemStack main = inventory.getItemInMainHand();
+        ItemStack offHand = inventory.getItemInOffHand();
+
+        boolean isMain = main.getType() == Material.SHIELD;
+        boolean isOffHand = offHand.getType() == Material.SHIELD;
+
+        // if the player is holding a shield in their main hand, use that one
+        // if the shield is in their offhand instead, use that one after checking main hand
+        // Minecraft prioritizes main hand if the player holds in both hands
+        if (isMain && isOffHand) {
+            return main;
+        }
+        if (isMain) {
+            return main;
+        }
+        if (isOffHand) {
+            return offHand;
+        }
+
+        return null;
+    }
+
+    /**
      * Checks the keys of the item and returns the tokens we should add.
      * If the server swaps token systems this should allow compatability.
      *
@@ -320,35 +379,50 @@ public class ItemChecker {
         }
         PersistentDataContainer container = meta.getPersistentDataContainer();
         ArrayList<String> tokens = new ArrayList<>();
-        if (container.has(toolStats.playerKills)) {
+        if (container.has(toolStats.toolStatsKeys.getPlayerKills())) {
             tokens.add("player-kills");
         }
-        if (container.has(toolStats.mobKills)) {
+        if (container.has(toolStats.toolStatsKeys.getMobKills())) {
             tokens.add("mob-kills");
         }
-        if (container.has(toolStats.blocksMined)) {
+        if (container.has(toolStats.toolStatsKeys.getBlocksMined())) {
             tokens.add("blocks-mined");
         }
-        if (container.has(toolStats.cropsHarvested)) {
+        if (container.has(toolStats.toolStatsKeys.getCropsHarvested())) {
             tokens.add("crops-mined");
         }
-        if (container.has(toolStats.fishCaught)) {
+        if (container.has(toolStats.toolStatsKeys.getFishCaught())) {
             tokens.add("fish-caught");
         }
-        if (container.has(toolStats.sheepSheared)) {
+        if (container.has(toolStats.toolStatsKeys.getSheepSheared())) {
             tokens.add("sheep-sheared");
         }
-        if (container.has(toolStats.armorDamage)) {
+        if (container.has(toolStats.toolStatsKeys.getArmorDamage())) {
             tokens.add("damage-taken");
         }
-        if (container.has(toolStats.arrowsShot)) {
+        if (container.has(toolStats.toolStatsKeys.getArrowsShot())) {
             tokens.add("arrows-shot");
         }
-        if (container.has(toolStats.flightTime)) {
+        if (container.has(toolStats.toolStatsKeys.getFlightTime())) {
             tokens.add("flight-time");
         }
-        if (container.has(toolStats.damageDone)) {
+        if (container.has(toolStats.toolStatsKeys.getDamageDone())) {
             tokens.add("damage-done");
+        }
+        if (container.has(toolStats.toolStatsKeys.getWitherKills())) {
+            tokens.add("wither-kills");
+        }
+        if (container.has(toolStats.toolStatsKeys.getEnderDragonKills())) {
+            tokens.add("enderdragon-kills");
+        }
+        if (container.has(toolStats.toolStatsKeys.getCriticalStrikes())) {
+            tokens.add("critical-strikes");
+        }
+        if (container.has(toolStats.toolStatsKeys.getTridentThrows())) {
+            tokens.add("trident-throws");
+        }
+        if (container.has(toolStats.toolStatsKeys.getLogsStripped())) {
+            tokens.add("logs-stripped");
         }
         if (tokens.isEmpty()) {
             return null;
@@ -386,6 +460,6 @@ public class ItemChecker {
     public boolean keyCheck(PersistentDataContainer container) {
         return container.getKeys().stream()
                 .map(NamespacedKey::getKey)
-                .anyMatch(key -> toolStats.tokenKeys.stream().anyMatch(tokenKey -> tokenKey.getKey().equalsIgnoreCase(key)));
+                .anyMatch(key -> toolStats.toolStatsKeys.getTokenKeys().stream().anyMatch(tokenKey -> tokenKey.getKey().equalsIgnoreCase(key)));
     }
 }

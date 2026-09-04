@@ -1,5 +1,5 @@
 # Use token system for tracking stats.
-# See https://github.com/hyperdefined/ToolStats/wiki/Token-System
+# See https://docs.hyper.lol/plugins/toolstats/tokens/
 tokens:
   enabled: false
   craft-tokens: true
@@ -15,6 +15,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     mob-kills:
       title: "&7ToolStats: &8Mob Kills Token"
       lore:
@@ -26,6 +29,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     blocks-mined:
       title: "&7ToolStats: &8Blocks Mined Token"
       lore:
@@ -37,6 +43,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     crops-mined:
       title: "&7ToolStats: &8Crops Mined Token"
       lore:
@@ -48,6 +57,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     fish-caught:
       title: "&7ToolStats: &8Fish Caught Token"
       lore:
@@ -59,6 +71,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     sheep-sheared:
       title: "&7ToolStats: &8Sheep Sheared Token"
       lore:
@@ -70,6 +85,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     damage-taken:
       title: "&7ToolStats: &8Damage Taken Token"
       lore:
@@ -81,6 +99,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     damage-done:
       title: "&7ToolStats: &8Damage Done Token"
       lore:
@@ -92,6 +113,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     arrows-shot:
       title: "&7ToolStats: &8Arrows Shot Token"
       lore:
@@ -103,6 +127,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     flight-time:
       title: "&7ToolStats: &8Flight Time Token"
       lore:
@@ -114,6 +141,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     reset:
       title: "&7ToolStats: &8Reset Token"
       lore:
@@ -125,6 +155,9 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     remove:
       title: "&7ToolStats: &8Remove Token"
       lore:
@@ -136,6 +169,79 @@ tokens:
         enabled: false
         type: float
         value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
+    wither-kills:
+      title: "&7ToolStats: &8Wither Kills Token"
+      lore:
+        - "&8Combine with a melee or ranged weapon in an anvil to track wither kills."
+        - "&8Uses &7{levels} &8level."
+      levels: 1
+      material: PAPER
+      custom-model-data:
+        enabled: false
+        type: float
+        value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
+    enderdragon-kills:
+      title: "&7ToolStats: &8Ender Dragon Kills Token"
+      lore:
+        - "&8Combine with a melee or ranged weapon in an anvil to track Ender Dragon kills."
+        - "&8Uses &7{levels} &8level."
+      levels: 1
+      material: PAPER
+      custom-model-data:
+        enabled: false
+        type: float
+        value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
+    critical-strikes:
+      title: "&7ToolStats: &8Critical Strikes Token"
+      lore:
+        - "&8Combine with a melee or ranged weapon in an anvil to track critical strikes."
+        - "&8Uses &7{levels} &8level."
+      levels: 1
+      material: PAPER
+      custom-model-data:
+        enabled: false
+        type: float
+        value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
+    trident-throws:
+      title: "&7ToolStats: &8Trident Throws Token"
+      lore:
+        - "&8Combine with a trident in an anvil to track times thrown."
+        - "&8Uses &7{levels} &8level."
+      levels: 1
+      material: PAPER
+      custom-model-data:
+        enabled: false
+        type: float
+        value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
+    logs-stripped:
+      title: "&7ToolStats: &8Logs Stripped Token"
+      lore:
+        - "&8Combine with an axe in an anvil to track logs stripped."
+        - "&8Uses &7{levels} &8level."
+      levels: 1
+      material: PAPER
+      custom-model-data:
+        enabled: false
+        type: float
+        value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
 
 enabled:
   # Will show "Crafted by <player>"
@@ -151,6 +257,7 @@ enabled:
     mace: true
     fishing-rod: true
     spear: true
+    shield: true
   # Will show "Crafted on <date>"
   crafted-on:
     pickaxe: true
@@ -164,6 +271,7 @@ enabled:
     mace: true
     fishing-rod: true
     spear: true
+    shield: true
   # Will show "Fished by <player>"
   fished-by:
     pickaxe: true
@@ -198,6 +306,7 @@ enabled:
     armor: true
     fishing-rod: true
     spear: true
+    shield: true
   # Will show "Found on <date>"
   looted-on:
     pickaxe: true
@@ -210,6 +319,7 @@ enabled:
     armor: true
     fishing-rod: true
     spear: true
+    shield: true
   # Will show "Traded by <player>"
   traded-by:
     pickaxe: true
@@ -221,6 +331,7 @@ enabled:
     bow: true
     armor: true
     fishing-rod: true
+    shield: true
   # Will show "Traded on <date>"
   traded-on:
     pickaxe: true
@@ -232,6 +343,7 @@ enabled:
     bow: true
     armor: true
     fishing-rod: true
+    shield: true
   damage-done:
     sword: true
     axe: true
@@ -285,6 +397,9 @@ enabled:
     mace: true
     fishing-rod: true
     spear: true
+  bosses-killed:
+    wither: true
+    enderdragon: true
   fish-caught: true
   sheep-sheared: true
   armor-damage: true
@@ -294,6 +409,9 @@ enabled:
   arrows-shot: true
   flight-time: true
   crops-harvested: true
+  critical-strikes: true
+  trident-throws: true
+  logs-stripped: true
 
 messages:
   crafted:
@@ -317,6 +435,9 @@ messages:
   spawned-in:
     spawned-by: "&7Spawned in by: &8{player}"
     spawned-on: "&7Spawned on: &8{date}"
+  bosses-killed:
+    wither: "&7Withers killed: &8{kills}"
+    enderdragon: "&7Ender Dragons killed: &8{kills}"
   blocks-mined: "&7Blocks mined: &8{blocks}"
   crops-harvested: "&7Crops harvested: &8{crops}"
   sheep-sheared: "&7Sheep sheared: &8{sheep}"
@@ -326,6 +447,9 @@ messages:
   arrows-shot: "&7Arrows shot: &8{arrows}"
   flight-time: "&7Flight time: &8{years}y {months}m {days}d {hours}h {minutes}m {seconds}s"
   damage-done: "&7Damage done: &8{damage}"
+  critical-strikes: "&7Critical strikes: &8{strikes}"
+  trident-throws: "&7Times thrown: &8{times}"
+  logs-stripped: "&7Logs stripped: &8{logs}"
   # Set display name for mobs. See: https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/entity/EntityType.html
   mobs:
     ZOMBIE: "Zombie"
@@ -355,4 +479,13 @@ normalize-time-creation: false
 # Allows stats and origins to be tracked if the player is in creative mode.
 allow-creative: false
 
-config-version: 14
+# Allows you to change what worlds ToolStats works in.
+# Mode is blacklist or whitelist.
+world-limit:
+  enabled: false
+  mode: "blacklist"
+  worlds:
+    - world_1
+    - world_2
+
+config-version: 18

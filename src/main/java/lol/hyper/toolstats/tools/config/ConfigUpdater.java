@@ -41,6 +41,10 @@ public class ConfigUpdater {
             case 11 -> new Version12(toolStats).update(); // 11 to 12
             case 12 -> new Version13(toolStats).update(); // 12 to 13
             case 13 -> new Version14(toolStats).update(); // 13 to 14
+            case 14 -> new Version15(toolStats).update(); // 14 to 15
+            case 15 -> new Version16(toolStats).update(); // 15 to 16
+            case 16 -> new Version17(toolStats).update(); // 16 to 17
+            case 17 -> new Version18(toolStats).update(); // 17 to 18
         }
     }
 }

@@ -53,7 +53,7 @@ public class ConfigTools {
         String itemName = material.toString().toLowerCase();
         String itemType = null;
         // hardcode these
-        if (material == Material.BOW || material == Material.CROSSBOW || material == Material.SHEARS || material == Material.TRIDENT || material == Material.FISHING_ROD) {
+        if (material == Material.BOW || material == Material.CROSSBOW || material == Material.SHEARS || material == Material.TRIDENT || material == Material.FISHING_ROD || material == Material.SHIELD) {
             switch (material) {
                 case CROSSBOW:
                 case BOW: {
@@ -72,6 +72,10 @@ public class ConfigTools {
                     itemType = "fishing-rod";
                     break;
                 }
+                case SHIELD: {
+                    itemType = "shield";
+                    break;
+                }
             }
         } else {
             itemType = itemName.substring(itemName.indexOf('_') + 1);
@@ -88,10 +92,52 @@ public class ConfigTools {
             case "fishing-rod" -> toolStats.config.getBoolean("enabled." + configName + ".fishing-rod");
             case "mace" -> toolStats.config.getBoolean("enabled." + configName + ".mace");
             case "spear" -> toolStats.config.getBoolean("enabled." + configName + ".spear");
+            case "shield" -> toolStats.config.getBoolean("enabled." + configName + ".shield");
             case "helmet", "chestplate", "leggings", "boots" ->
                     toolStats.config.getBoolean("enabled." + configName + ".armor");
             default -> false;
         };
+    }
+
+    /**
+     * Check the status of a world from the config.
+     *
+     * @param worldName The world to check.
+     * @return True if we can work in this world, false if not.
+     */
+    public boolean checkWorld(String worldName) {
+        boolean enabled = toolStats.config.getBoolean("world-limit.enabled");
+        // if the system is disabled, all worlds are allowed
+        if (!enabled) {
+            return true;
+        }
+
+        String mode = toolStats.config.getString("world-limit.mode");
+        if (mode == null) {
+            toolStats.logger.info("world-limit.mode is not set, not allowing any worlds by default.");
+            return false;
+        }
+
+        List<String> worlds = toolStats.config.getStringList("world-limit.worlds");
+        // if no worlds are defined, deny them
+        if (worlds.isEmpty()) {
+            return false;
+        }
+
+        if (mode.equalsIgnoreCase("blacklist")) {
+            // this world is on list and mode = blacklisted
+            // don't allow this world, allow others not on list
+            return !worlds.contains(worldName);
+        }
+
+        if (mode.equalsIgnoreCase("whitelist")) {
+            // this world is on list and mode = whitelisted
+            // allow it. if the world is not on list, don't allow it
+            return worlds.contains(worldName);
+        }
+
+        toolStats.logger.warn("Unknown worlds.mode '{}', denying by default.", mode);
+        return false;
     }
 
     /**

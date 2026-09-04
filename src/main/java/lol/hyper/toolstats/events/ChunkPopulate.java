@@ -44,16 +44,19 @@ public class ChunkPopulate implements Listener {
         this.toolStats = toolStats;
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPopulate(ChunkPopulateEvent event) {
         if (event.getChunk().getWorld().getEnvironment() != World.Environment.THE_END) {
             return;
         }
         World world = event.getChunk().getWorld();
+        if (!toolStats.configTools.checkWorld(world.getName())) {
+            return;
+        }
         // this is delayed because entities are not loaded instantly
         // we just check 1 second later
         Chunk chunk = event.getChunk();
-        Bukkit.getRegionScheduler().runDelayed(toolStats, world, chunk.getX(), chunk.getZ(), scheduledTask -> {
+        Bukkit.getRegionScheduler().runDelayed(toolStats, world, chunk.getX(), chunk.getZ(), _ -> {
             for (Entity entity : chunk.getEntities()) {
                 // if there is a new item frame
                 if (!(entity instanceof ItemFrame itemFrame)) {
@@ -68,7 +71,7 @@ public class ChunkPopulate implements Listener {
                     }
                     // add the new tag so we know it's new
                     PersistentDataContainer container = meta.getPersistentDataContainer();
-                    container.set(toolStats.newElytra, PersistentDataType.INTEGER, 1);
+                    container.set(toolStats.toolStatsKeys.getElytraKey(), PersistentDataType.INTEGER, 1);
                     elytraCopy.setItemMeta(meta);
                     itemFrame.setItem(elytraCopy);
                 }

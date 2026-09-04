@@ -39,12 +39,12 @@ public class SheepShear implements Listener {
         this.toolStats = toolStats;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onShear(PlayerInteractEntityEvent event) {
-        if (event.isCancelled()) {
+        Player player = event.getPlayer();
+        if (!toolStats.configTools.checkWorld(player.getWorld().getName())) {
             return;
         }
-        Player player = event.getPlayer();
         if (player.getGameMode() == GameMode.CREATIVE && !toolStats.config.getBoolean("allow-creative")) {
             return;
         }
@@ -59,6 +59,11 @@ public class SheepShear implements Listener {
             return;
         }
 
+        // make sure they are not a baby
+        if (!sheep.isAdult()) {
+            return;
+        }
+
         // make sure the sheep is not sheared
         if (sheep.isSheared()) {
             return;
@@ -67,16 +72,7 @@ public class SheepShear implements Listener {
         // update the stats
         ItemMeta newShears = toolStats.itemLore.updateSheepSheared(heldShears, 1);
         if (newShears != null) {
-            PlayerInventory inventory = player.getInventory();
-            boolean isMain = inventory.getItemInMainHand().getType() == Material.SHEARS;
-            boolean isOffHand = inventory.getItemInOffHand().getType() == Material.SHEARS;
-            if (isMain && isOffHand) {
-                inventory.getItemInMainHand().setItemMeta(newShears);
-            } else if (isMain) {
-                inventory.getItemInMainHand().setItemMeta(newShears);
-            } else if (isOffHand) {
-                inventory.getItemInOffHand().setItemMeta(newShears);
-            }
+            heldShears.setItemMeta(newShears);
         }
     }
 }

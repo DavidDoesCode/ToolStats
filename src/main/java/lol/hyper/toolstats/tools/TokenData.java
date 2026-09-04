@@ -125,6 +125,41 @@ public class TokenData {
         removeRecipe.setIngredient('P', Material.PAPER);
         recipes.add(removeRecipe);
 
+        NamespacedKey witherKillsKey = new NamespacedKey(toolStats, "wither-kills-token");
+        ShapedRecipe witherKillsRecipe = new ShapedRecipe(witherKillsKey, createToken("wither-kills"));
+        witherKillsRecipe.shape(" P ", "PWP", " P ");
+        witherKillsRecipe.setIngredient('P', Material.PAPER);
+        witherKillsRecipe.setIngredient('W', Material.WITHER_ROSE);
+        recipes.add(witherKillsRecipe);
+
+        NamespacedKey enderDragonKillsKey = new NamespacedKey(toolStats, "enderdragon-kills-token");
+        ShapedRecipe enderDragonKillsRecipe = new ShapedRecipe(enderDragonKillsKey, createToken("enderdragon-kills"));
+        enderDragonKillsRecipe.shape(" P ", "PEP", " P ");
+        enderDragonKillsRecipe.setIngredient('P', Material.PAPER);
+        enderDragonKillsRecipe.setIngredient('E', Material.ENDER_PEARL);
+        recipes.add(enderDragonKillsRecipe);
+
+        NamespacedKey criticalStrikesKey = new NamespacedKey(toolStats, "critical-strikes-token");
+        ShapedRecipe criticalStrikesRecipe = new ShapedRecipe(criticalStrikesKey, createToken("critical-strikes"));
+        criticalStrikesRecipe.shape(" P ", "PSP", " P ");
+        criticalStrikesRecipe.setIngredient('P', Material.PAPER);
+        criticalStrikesRecipe.setIngredient('S', Material.GOLDEN_SWORD);
+        recipes.add(criticalStrikesRecipe);
+
+        NamespacedKey tridentThrowsKey = new NamespacedKey(toolStats, "trident-throws-token");
+        ShapedRecipe tridentThrowsRecipe = new ShapedRecipe(tridentThrowsKey, createToken("trident-throws"));
+        tridentThrowsRecipe.shape(" P ", "PSP", " P ");
+        tridentThrowsRecipe.setIngredient('P', Material.PAPER);
+        tridentThrowsRecipe.setIngredient('S', Material.PRISMARINE_SHARD);
+        recipes.add(tridentThrowsRecipe);
+
+        NamespacedKey logsStrippedKey = new NamespacedKey(toolStats, "logs-stripped-token");
+        ShapedRecipe logsStrippedRecipe = new ShapedRecipe(logsStrippedKey, createToken("logs-stripped"));
+        logsStrippedRecipe.shape(" P ", "PSP", " P ");
+        logsStrippedRecipe.setIngredient('P', Material.PAPER);
+        logsStrippedRecipe.setIngredient('S', Material.WOODEN_AXE);
+        recipes.add(logsStrippedRecipe);
+
         tokenTypes.add("crops-mined");
         tokenTypes.add("blocks-mined");
         tokenTypes.add("damage-taken");
@@ -137,6 +172,11 @@ public class TokenData {
         tokenTypes.add("fish-caught");
         tokenTypes.add("reset");
         tokenTypes.add("remove");
+        tokenTypes.add("wither-kills");
+        tokenTypes.add("enderdragon-kills");
+        tokenTypes.add("critical-strikes");
+        tokenTypes.add("trident-throws");
+        tokenTypes.add("logs-stripped");
     }
 
     public Set<ShapedRecipe> getRecipes() {
@@ -177,7 +217,7 @@ public class TokenData {
         tokenMeta.lore(lore);
 
         // set the PDC
-        tokenData.set(toolStats.tokenType, PersistentDataType.STRING, tokenType);
+        tokenData.set(toolStats.toolStatsKeys.getTokenType(), PersistentDataType.STRING, tokenType);
         token.setItemMeta(tokenMeta);
 
         // set the custom model data
@@ -196,6 +236,21 @@ public class TokenData {
             } else {
                 return null;
             }
+        }
+
+        // set the item model
+        if (tokenConfig.getBoolean("item-model.enabled")) {
+            String itemModelValue = tokenConfig.getString("item-model.value");
+            if (itemModelValue == null || itemModelValue.isEmpty()) {
+                toolStats.logger.info("Could not find item model value for token {}", tokenType);
+                return null;
+            }
+            NamespacedKey itemModelKey = NamespacedKey.fromString(itemModelValue);
+            if (itemModelKey == null) {
+                toolStats.logger.info("{} is not a valid namespaced key!", itemModelValue);
+                return null;
+            }
+            token.setData(DataComponentTypes.ITEM_MODEL, itemModelKey);
         }
 
         return token;
