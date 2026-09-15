@@ -38,6 +38,8 @@ public class ToolStatsKeys {
     private NamespacedKey tridentThrows;
     private NamespacedKey originType;
     private NamespacedKey logsStripped;
+    private NamespacedKey elderGuardianKills;
+    private NamespacedKey wardenKills;
 
     public void make() {
         itemOwner = new NamespacedKey(toolStats, "owner");
@@ -63,6 +65,8 @@ public class ToolStatsKeys {
         tridentThrows = new NamespacedKey(toolStats, "trident-throws");
         originType = new NamespacedKey(toolStats, "origin");
         logsStripped = new NamespacedKey(toolStats, "logs-stripped");
+        elderGuardianKills = new NamespacedKey(toolStats, "elderguardian-kills");
+        wardenKills = new NamespacedKey(toolStats, "warden-kills");
 
         // save which stat can be used by a reset token
         tokenKeys.add(blocksMined);
@@ -79,6 +83,8 @@ public class ToolStatsKeys {
         tokenKeys.add(criticalStrikes);
         tokenKeys.add(tridentThrows);
         tokenKeys.add(logsStripped);
+        tokenKeys.add(elderGuardianKills);
+        tokenKeys.add(wardenKills);
     }
 
     public NamespacedKey getItemOwner() {
@@ -185,5 +191,13 @@ public class ToolStatsKeys {
 
     public Set<NamespacedKey> getTokenKeys() {
         return tokenKeys;
+    }
+
+    public NamespacedKey getElderGuardianKills() {
+        return elderGuardianKills;
+    }
+
+    public NamespacedKey getWardenKills() {
+        return wardenKills;
     }
 }

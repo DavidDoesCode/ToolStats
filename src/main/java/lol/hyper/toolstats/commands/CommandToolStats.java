@@ -431,6 +431,22 @@ public class CommandToolStats implements BasicCommand {
                 }
             }
         }
+        if (toolStats.config.getBoolean("enabled.bosses-killed.elderguardian")) {
+            if (container.has(toolStats.toolStatsKeys.getElderGuardianKills(), PersistentDataType.INTEGER)) {
+                Integer kills = container.get(toolStats.toolStatsKeys.getElderGuardianKills(), PersistentDataType.INTEGER);
+                if (kills != null) {
+                    lore.add(toolStats.configTools.formatLore("bosses-killed.elderguardian", "{kills}", toolStats.numberFormat.formatInt(kills)));
+                }
+            }
+        }
+        if (toolStats.config.getBoolean("enabled.bosses-killed.warden")) {
+            if (container.has(toolStats.toolStatsKeys.getWardenKills(), PersistentDataType.INTEGER)) {
+                Integer kills = container.get(toolStats.toolStatsKeys.getWardenKills(), PersistentDataType.INTEGER);
+                if (kills != null) {
+                    lore.add(toolStats.configTools.formatLore("bosses-killed.warden", "{kills}", toolStats.numberFormat.formatInt(kills)));
+                }
+            }
+        }
         if (toolStats.config.getBoolean("enabled.critical-strikes")) {
             if (container.has(toolStats.toolStatsKeys.getCriticalStrikes(), PersistentDataType.INTEGER)) {
                 Integer strikes = container.get(toolStats.toolStatsKeys.getCriticalStrikes(), PersistentDataType.INTEGER);
@@ -599,6 +615,24 @@ public class CommandToolStats implements BasicCommand {
             case "enderdragon-kills": {
                 if (toolStats.config.getBoolean("enabled.bosses-killed.enderdragon")) {
                     newItem.setItemMeta(toolStats.itemLore.updateBossesKilled(newItem, 0, "enderdragon"));
+                } else {
+                    player.sendMessage(Component.text("This stat is disabled.", NamedTextColor.RED));
+                    return;
+                }
+                break;
+            }
+            case "elderguardian-kills": {
+                if (toolStats.config.getBoolean("enabled.bosses-killed.elderguardian")) {
+                    newItem.setItemMeta(toolStats.itemLore.updateBossesKilled(newItem, 0, "elderguardian"));
+                } else {
+                    player.sendMessage(Component.text("This stat is disabled.", NamedTextColor.RED));
+                    return;
+                }
+                break;
+            }
+            case "warden-kills": {
+                if (toolStats.config.getBoolean("enabled.bosses-killed.warden")) {
+                    newItem.setItemMeta(toolStats.itemLore.updateBossesKilled(newItem, 0, "warden"));
                 } else {
                     player.sendMessage(Component.text("This stat is disabled.", NamedTextColor.RED));
                     return;
@@ -1007,6 +1041,66 @@ public class CommandToolStats implements BasicCommand {
                     }
                     int difference = value - statValue;
                     editedItemMeta = toolStats.itemLore.updateBossesKilled(editedItem, difference, "enderdragon");
+                    updated = true;
+                } else {
+                    player.sendMessage(Component.text("This item does not have that stat.", NamedTextColor.RED));
+                }
+                break;
+            }
+            case "elderguardian-kills": {
+                if (!toolStats.config.getBoolean("enabled.bosses-killed.elderguardian")) {
+                    player.sendMessage(Component.text("This stat is disabled.", NamedTextColor.RED));
+                    return;
+                }
+                if (container.has(toolStats.toolStatsKeys.getElderGuardianKills())) {
+                    int value;
+                    try {
+                        value = Integer.parseInt((String) userValue);
+                    } catch (NumberFormatException exception) {
+                        player.sendMessage(Component.text("That is not a valid number.", NamedTextColor.RED));
+                        return;
+                    }
+                    if (value < 0) {
+                        player.sendMessage(Component.text("Number must be positive.", NamedTextColor.RED));
+                        return;
+                    }
+                    Integer statValue = container.get(toolStats.toolStatsKeys.getElderGuardianKills(), PersistentDataType.INTEGER);
+                    if (statValue == null) {
+                        player.sendMessage(Component.text("Unable to get stat from item.", NamedTextColor.RED));
+                        return;
+                    }
+                    int difference = value - statValue;
+                    editedItemMeta = toolStats.itemLore.updateBossesKilled(editedItem, difference, "elderguardian");
+                    updated = true;
+                } else {
+                    player.sendMessage(Component.text("This item does not have that stat.", NamedTextColor.RED));
+                }
+                break;
+            }
+            case "warden-kills": {
+                if (!toolStats.config.getBoolean("enabled.bosses-killed.warden")) {
+                    player.sendMessage(Component.text("This stat is disabled.", NamedTextColor.RED));
+                    return;
+                }
+                if (container.has(toolStats.toolStatsKeys.getWardenKills())) {
+                    int value;
+                    try {
+                        value = Integer.parseInt((String) userValue);
+                    } catch (NumberFormatException exception) {
+                        player.sendMessage(Component.text("That is not a valid number.", NamedTextColor.RED));
+                        return;
+                    }
+                    if (value < 0) {
+                        player.sendMessage(Component.text("Number must be positive.", NamedTextColor.RED));
+                        return;
+                    }
+                    Integer statValue = container.get(toolStats.toolStatsKeys.getWardenKills(), PersistentDataType.INTEGER);
+                    if (statValue == null) {
+                        player.sendMessage(Component.text("Unable to get stat from item.", NamedTextColor.RED));
+                        return;
+                    }
+                    int difference = value - statValue;
+                    editedItemMeta = toolStats.itemLore.updateBossesKilled(editedItem, difference, "warden");
                     updated = true;
                 } else {
                     player.sendMessage(Component.text("This item does not have that stat.", NamedTextColor.RED));
@@ -1443,6 +1537,64 @@ public class CommandToolStats implements BasicCommand {
                     }
 
                     Component oldLine = toolStats.configTools.formatLore("bosses-killed.enderdragon", "{kills}", toolStats.numberFormat.formatInt(statValue));
+                    List<Component> newLore = toolStats.itemLore.removeLore(editedItemMeta.lore(), oldLine);
+                    editedItemMeta.lore(newLore);
+                } else {
+                    player.sendMessage(Component.text("This item does not have that stat.", NamedTextColor.RED));
+                    return;
+                }
+                break;
+            }
+            case "elderguardian-kills": {
+                if (container.has(toolStats.toolStatsKeys.getElderGuardianKills())) {
+                    Integer statValue = container.get(toolStats.toolStatsKeys.getElderGuardianKills(), PersistentDataType.INTEGER);
+                    if (statValue == null) {
+                        player.sendMessage(Component.text("Unable to get stat from item.", NamedTextColor.RED));
+                        return;
+                    }
+                    String tokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
+                    if (tokens == null) {
+                        player.sendMessage(Component.text("Unable to get tokens from item.", NamedTextColor.RED));
+                        return;
+                    }
+                    container.remove(toolStats.toolStatsKeys.getElderGuardianKills());
+                    List<String> newTokens = toolStats.itemChecker.removeToken(tokens, "elderguardian-kills");
+                    if (newTokens.isEmpty()) {
+                        container.remove(toolStats.toolStatsKeys.getTokenApplied());
+                    } else {
+                        container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
+                    }
+
+                    Component oldLine = toolStats.configTools.formatLore("bosses-killed.elderguardian", "{kills}", toolStats.numberFormat.formatInt(statValue));
+                    List<Component> newLore = toolStats.itemLore.removeLore(editedItemMeta.lore(), oldLine);
+                    editedItemMeta.lore(newLore);
+                } else {
+                    player.sendMessage(Component.text("This item does not have that stat.", NamedTextColor.RED));
+                    return;
+                }
+                break;
+            }
+            case "warden-kills": {
+                if (container.has(toolStats.toolStatsKeys.getWardenKills())) {
+                    Integer statValue = container.get(toolStats.toolStatsKeys.getWardenKills(), PersistentDataType.INTEGER);
+                    if (statValue == null) {
+                        player.sendMessage(Component.text("Unable to get stat from item.", NamedTextColor.RED));
+                        return;
+                    }
+                    String tokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
+                    if (tokens == null) {
+                        player.sendMessage(Component.text("Unable to get tokens from item.", NamedTextColor.RED));
+                        return;
+                    }
+                    container.remove(toolStats.toolStatsKeys.getEnderDragonKills());
+                    List<String> newTokens = toolStats.itemChecker.removeToken(tokens, "warden-kills");
+                    if (newTokens.isEmpty()) {
+                        container.remove(toolStats.toolStatsKeys.getTokenApplied());
+                    } else {
+                        container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
+                    }
+
+                    Component oldLine = toolStats.configTools.formatLore("bosses-killed.warden", "{kills}", toolStats.numberFormat.formatInt(statValue));
                     List<Component> newLore = toolStats.itemLore.removeLore(editedItemMeta.lore(), oldLine);
                     editedItemMeta.lore(newLore);
                 } else {

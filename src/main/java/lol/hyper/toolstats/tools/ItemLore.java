@@ -1129,6 +1129,12 @@ public class ItemLore {
         if (boss.equalsIgnoreCase("enderdragon")) {
             bossesKey = toolStats.toolStatsKeys.getEnderDragonKills();
         }
+        if (boss.equalsIgnoreCase("elderguardian")) {
+            bossesKey = toolStats.toolStatsKeys.getElderGuardianKills();
+        }
+        if (boss.equalsIgnoreCase("warden")) {
+            bossesKey = toolStats.toolStatsKeys.getWardenKills();
+        }
 
         if (bossesKey == null) {
             return null;
@@ -1170,7 +1176,7 @@ public class ItemLore {
         }
 
         // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "wither-kills");
+        boolean validToken = toolStats.itemChecker.checkTokens(container, boss + "-kills");
         // check for tokens
         if (toolStats.config.getBoolean("tokens.enabled")) {
             // if the item has stats but no token, add the token
@@ -1755,6 +1761,27 @@ public class ItemLore {
                 finalItem.setItemMeta(meta);
             }
         }
+        if (container.has(toolStats.toolStatsKeys.getElderGuardianKills())) {
+            Integer elderGuardianKills = container.get(toolStats.toolStatsKeys.getElderGuardianKills(), PersistentDataType.INTEGER);
+            if (elderGuardianKills != null) {
+                container.remove(toolStats.toolStatsKeys.getElderGuardianKills());
+                String elderGuardianKillsFormatted = toolStats.numberFormat.formatInt(elderGuardianKills);
+                Component lineToRemove = toolStats.configTools.formatLore("bosses-killed.elderguardian", "{kills}", elderGuardianKillsFormatted);
+                meta.lore(removeLore(meta.lore(), lineToRemove));
+                finalItem.setItemMeta(meta);
+            }
+        }
+        if (container.has(toolStats.toolStatsKeys.getWardenKills())) {
+            Integer wardenKills = container.get(toolStats.toolStatsKeys.getWardenKills(), PersistentDataType.INTEGER);
+            if (wardenKills != null) {
+                container.remove(toolStats.toolStatsKeys.getWardenKills());
+                String wardenKillsFormatted = toolStats.numberFormat.formatInt(wardenKills);
+                Component lineToRemove = toolStats.configTools.formatLore("bosses-killed.warden", "{kills}", wardenKillsFormatted);
+                meta.lore(removeLore(meta.lore(), lineToRemove));
+                finalItem.setItemMeta(meta);
+            }
+        }
+
         if (container.has(toolStats.toolStatsKeys.getCriticalStrikes())) {
             Integer criticalStrikes = container.get(toolStats.toolStatsKeys.getCriticalStrikes(), PersistentDataType.INTEGER);
             if (criticalStrikes != null) {

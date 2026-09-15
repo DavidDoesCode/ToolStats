@@ -78,7 +78,35 @@ public class Version15 {
         toolStats.config.set("tokens.data.enderdragon-kills.custom-model-data.enabled", false);
         toolStats.config.set("tokens.data.enderdragon-kills.custom-model-data.type", "float");
         toolStats.config.set("tokens.data.enderdragon-kills.custom-model-data.value", 1001);
+        
+        // elderguardian kills token
+        toolStats.logger.info("Adding new token to config: elderguardian-kills");
+        toolStats.config.set("tokens.data.elderguardian-kills.title", "&7ToolStats: &8Elder Guardian Kills Token");
+        toolStats.config.set("tokens.data.elderguardian-kills.lore", List.of(
+                "&8Combine with a melee or ranged weapon in an anvil to track Elder Guardian kills.",
+                "&8Uses &7{levels} &8level."
+        ));
+        toolStats.config.set("tokens.data.elderguardian-kills.levels", 1);
+        toolStats.config.set("tokens.data.elderguardian-kills.material", "PAPER");
 
+        toolStats.config.set("tokens.data.elderguardian-kills.custom-model-data.enabled", false);
+        toolStats.config.set("tokens.data.elderguardian-kills.custom-model-data.type", "float");
+        toolStats.config.set("tokens.data.elderguardian-kills.custom-model-data.value", 1001);
+        
+        // warden kills token
+        toolStats.logger.info("Adding new token to config: warden-kills");
+        toolStats.config.set("tokens.data.warden-kills.title", "&7ToolStats: &8Warden Kills Token");
+        toolStats.config.set("tokens.data.warden-kills.lore", List.of(
+                "&8Combine with a melee or ranged weapon in an anvil to track Warden kills.",
+                "&8Uses &7{levels} &8level."
+        ));
+        toolStats.config.set("tokens.data.warden-kills.levels", 1);
+        toolStats.config.set("tokens.data.warden-kills.material", "PAPER");
+
+        toolStats.config.set("tokens.data.warden-kills.custom-model-data.enabled", false);
+        toolStats.config.set("tokens.data.warden-kills.custom-model-data.type", "float");
+        toolStats.config.set("tokens.data.warden-kills.custom-model-data.value", 1001);
+        
         // critical strikes token
         toolStats.logger.info("Adding new token to config: critical-strikes");
         toolStats.config.set("tokens.data.critical-strikes.title", "&7ToolStats: &8Critical Strikes Token");
