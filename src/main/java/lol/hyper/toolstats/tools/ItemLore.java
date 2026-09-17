@@ -1666,7 +1666,7 @@ public class ItemLore {
             }
         }
         if (container.has(toolStats.toolStatsKeys.getCropsHarvested())) {
-            Integer cropsHarvested = container.get(toolStats.toolStatsKeys.getPlayerKills(), PersistentDataType.INTEGER);
+            Integer cropsHarvested = container.get(toolStats.toolStatsKeys.getCropsHarvested(), PersistentDataType.INTEGER);
             if (cropsHarvested != null) {
                 container.remove(toolStats.toolStatsKeys.getCropsHarvested());
                 String cropsHarvestedFormatted = toolStats.numberFormat.formatInt(cropsHarvested);
@@ -1690,7 +1690,7 @@ public class ItemLore {
             if (sheepSheared != null) {
                 container.remove(toolStats.toolStatsKeys.getSheepSheared());
                 String sheepShearedFormatted = toolStats.numberFormat.formatInt(sheepSheared);
-                Component lineToRemove = toolStats.configTools.formatLore("sheep.sheared", "{sheep}", sheepShearedFormatted);
+                Component lineToRemove = toolStats.configTools.formatLore("sheep-sheared", "{sheep}", sheepShearedFormatted);
                 meta.lore(removeLore(meta.lore(), lineToRemove));
                 finalItem.setItemMeta(meta);
             }
