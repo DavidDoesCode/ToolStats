@@ -488,4 +488,6 @@ world-limit:
     - world_1
     - world_2
 
+ignore-armorstand-dmg: false
+
 config-version: 18

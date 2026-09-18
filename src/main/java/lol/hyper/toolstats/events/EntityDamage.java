@@ -62,12 +62,18 @@ public class EntityDamage implements Listener {
             return;
         }
 
+        EntityType mobAttackedType = event.getEntityType();
+        if(mobAttackedType == EntityType.ARMOR_STAND) {
+            if(toolStats.config.getBoolean("ignore-armorstand-dmg")) {
+                return;
+            }
+        }
+
         Entity damager = event.getDamager();
         boolean playerAttacking = damager instanceof Player;
         boolean playerBeingAttacked = mobBeingAttacked instanceof Player;
         double finalDamage = event.getFinalDamage();
         boolean modDied = mobBeingAttacked.getHealth() - finalDamage <= 0;
-        EntityType mobAttackedType = event.getEntityType();
         boolean critical = event.isCritical();
 
         if (playerBeingAttacked) {
