@@ -1170,7 +1170,7 @@ public class ItemLore {
         }
 
         // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "wither-kills");
+        boolean validToken = toolStats.itemChecker.checkTokens(container, boss + "-kills");
         // check for tokens
         if (toolStats.config.getBoolean("tokens.enabled")) {
             // if the item has stats but no token, add the token
