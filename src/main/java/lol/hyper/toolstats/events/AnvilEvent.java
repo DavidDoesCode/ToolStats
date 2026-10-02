@@ -458,7 +458,7 @@ public class AnvilEvent implements Listener {
             if (damageDone == null) {
                 return;
             }
-            meta = toolStats.itemLore.updateArmorDamage(finalItem, -damageDone, true);
+            meta = toolStats.itemLore.updateWeaponDamage(finalItem, -damageDone, true);
             finalItem.setItemMeta(meta);
         }
         if (container.has(toolStats.toolStatsKeys.getArrowsShot())) {
