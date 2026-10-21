@@ -20,7 +20,6 @@ package lol.hyper.toolstats.events;
 import lol.hyper.toolstats.ToolStats;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
-import org.bukkit.Material;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -64,7 +63,7 @@ public class EntityDamage implements Listener {
 
         EntityType mobAttackedType = event.getEntityType();
         if(mobAttackedType == EntityType.ARMOR_STAND) {
-            if(toolStats.config.getBoolean("ignore-armorstand-dmg")) {
+            if (toolStats.config.getBoolean("ignore-armorstand-damage")) {
                 return;
             }
         }

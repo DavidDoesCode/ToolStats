@@ -923,8 +923,8 @@ public class CommandToolStats implements BasicCommand {
                 }
                 break;
             }
-            case "fight-caught": {
-                if (!toolStats.config.getBoolean("enabled.fight-caught")) {
+            case "fish-caught": {
+                if (!toolStats.config.getBoolean("enabled.fish-caught")) {
                     player.sendMessage(Component.text("This stat is disabled.", NamedTextColor.RED));
                     return;
                 }
