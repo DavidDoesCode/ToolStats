@@ -14,7 +14,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.2.build.+")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.+")
     compileOnly("dev.rosewood:rosestacker:1.5.42")
     compileOnly("org.codeberg.hyperdefined:hyperlib:1.0.16:all")
 }
