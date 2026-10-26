@@ -203,7 +203,7 @@ tokens:
     elderguardian-kills:
       title: "&7ToolStats: &8Elder Guardian Kills Token"
       lore:
-        - "&8Combine with a melee or ranged weapon in an anvil to track Elder Guardian` kills."
+        - "&8Combine with a melee or ranged weapon in an anvil to track Elder Guardian kills."
         - "&8Uses &7{levels} &8level."
       levels: 1
       material: PAPER
@@ -483,7 +483,7 @@ messages:
   trident-throws: "&7Times thrown: &8{times}"
   logs-stripped: "&7Logs stripped: &8{logs}"
   # Set display name for mobs. See: https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/entity/EntityType.html
-  mobs:
+  mob:
     ZOMBIE: "Zombie"
 
 # Change the default formatting for dates.
@@ -522,4 +522,4 @@ world-limit:
 
 ignore-armorstand-dmg: false
 
-config-version: 18
+config-version: 19

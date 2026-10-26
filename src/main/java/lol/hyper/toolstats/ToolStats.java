@@ -37,7 +37,7 @@ import java.io.File;
 
 public final class ToolStats extends JavaPlugin {
 
-    public final int CONFIG_VERSION = 18;
+    public static final int CONFIG_VERSION = 19;
     public final ComponentLogger logger = this.getComponentLogger();
     public final File configFile = new File(this.getDataFolder(), "config.yml");
     public boolean tokens = false;
@@ -169,10 +169,20 @@ public final class ToolStats extends JavaPlugin {
 
     public void loadConfig() {
         config = YamlConfiguration.loadConfiguration(configFile);
-        if (config.getInt("config-version") != CONFIG_VERSION) {
-            logger.warn("Your config file is outdated! We will try to update it, but you should regenerate it!");
+
+        int version = config.getInt("config-version");
+        if (version < CONFIG_VERSION) {
+            logger.warn("Your config file is outdated! Attempting to update it.");
+
             ConfigUpdater configUpdater = new ConfigUpdater(this);
-            configUpdater.updateConfig();
+            if (!configUpdater.updateConfig()) {
+                logger.error("Unable to update config.yml! Please check the errors above.");
+                return;
+            }
+        } else if (version > CONFIG_VERSION) {
+            logger.error("Your config.yml is from a newer version of ToolStats!");
+            logger.error("Current config version: {}. Supported version: {}.", version, CONFIG_VERSION);
+            return;
         }
 
         if (config.getBoolean("tokens.enabled")) {
