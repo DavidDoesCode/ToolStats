@@ -415,6 +415,12 @@ public class ItemChecker {
         if (container.has(toolStats.toolStatsKeys.getEnderDragonKills())) {
             tokens.add("enderdragon-kills");
         }
+        if (container.has(toolStats.toolStatsKeys.getElderGuardianKills())) {
+            tokens.add("elderguardian-kills");
+        }
+        if (container.has(toolStats.toolStatsKeys.getWardenKills())) {
+            tokens.add("warden-kills");
+        }
         if (container.has(toolStats.toolStatsKeys.getCriticalStrikes())) {
             tokens.add("critical-strikes");
         }

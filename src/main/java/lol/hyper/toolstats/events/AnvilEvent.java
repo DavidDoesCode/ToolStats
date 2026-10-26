@@ -135,6 +135,14 @@ public class AnvilEvent implements Listener {
                     addToken(event, tokenType, "enderdragon-kills", clone);
                     return;
                 }
+                if (tokenType.equalsIgnoreCase("elderguardian-kills")) {
+                    addToken(event, tokenType, "elderguardian-kills", clone);
+                    return;
+                }
+                if (tokenType.equalsIgnoreCase("warden-kills")) {
+                    addToken(event, tokenType, "warden-kills", clone);
+                    return;
+                }
                 if (tokenType.equalsIgnoreCase("critical-strikes")) {
                     addToken(event, tokenType, "critical-strikes", clone);
                     return;
@@ -175,6 +183,14 @@ public class AnvilEvent implements Listener {
                 addToken(event, tokenType, "enderdragon-kills", clone);
                 return;
             }
+            if (tokenType.equalsIgnoreCase("elderguardian-kills")) {
+                addToken(event, tokenType, "elderguardian-kills", clone);
+                return;
+            }
+            if (tokenType.equalsIgnoreCase("warden-kills")) {
+                addToken(event, tokenType, "warden-kills", clone);
+                return;
+            }
             if (tokenType.equalsIgnoreCase("critical-strikes")) {
                 addToken(event, tokenType, "critical-strikes", clone);
                 return;
@@ -208,6 +224,14 @@ public class AnvilEvent implements Listener {
             }
             if (tokenType.equalsIgnoreCase("enderdragon-kills")) {
                 addToken(event, tokenType, "enderdragon-kills", clone);
+                return;
+            }
+           if (tokenType.equalsIgnoreCase("elderguardian-kills")) {
+                addToken(event, tokenType, "elderguardian-kills", clone);
+                return;
+            }
+           if (tokenType.equalsIgnoreCase("warden-kills")) {
+                addToken(event, tokenType, "warden-kills", clone);
                 return;
             }
             return;
@@ -343,6 +367,24 @@ public class AnvilEvent implements Listener {
             case "enderdragon-kills": {
                 if (toolStats.config.getBoolean("enabled.bosses-killed.enderdragon")) {
                     newItem.setItemMeta(toolStats.itemLore.updateBossesKilled(newItem, 0, "enderdragon"));
+                } else {
+                    event.setResult(null);
+                    return;
+                }
+                break;
+            }
+            case "elderguardian-kills": {
+                if (toolStats.config.getBoolean("enabled.bosses-killed.elderguardian")) {
+                    newItem.setItemMeta(toolStats.itemLore.updateBossesKilled(newItem, 0, "elderguardian"));
+                } else {
+                    event.setResult(null);
+                    return;
+                }
+                break;
+            }
+            case "warden-kills": {
+                if (toolStats.config.getBoolean("enabled.bosses-killed.warden")) {
+                    newItem.setItemMeta(toolStats.itemLore.updateBossesKilled(newItem, 0, "warden"));
                 } else {
                     event.setResult(null);
                     return;
@@ -491,6 +533,22 @@ public class AnvilEvent implements Listener {
                 return;
             }
             meta = toolStats.itemLore.updateBossesKilled(finalItem, -enderDragonKills, "enderdragon");
+            finalItem.setItemMeta(meta);
+        }
+        if (container.has(toolStats.toolStatsKeys.getElderGuardianKills())) {
+            Integer elderWardenKills = container.get(toolStats.toolStatsKeys.getElderGuardianKills(), PersistentDataType.INTEGER);
+            if (elderWardenKills == null) {
+                return;
+            }
+            meta = toolStats.itemLore.updateBossesKilled(finalItem, -elderWardenKills, "elderguardian");
+            finalItem.setItemMeta(meta);
+        }
+        if (container.has(toolStats.toolStatsKeys.getWardenKills())) {
+            Integer wardenKills = container.get(toolStats.toolStatsKeys.getWardenKills(), PersistentDataType.INTEGER);
+            if (wardenKills == null) {
+                return;
+            }
+            meta = toolStats.itemLore.updateBossesKilled(finalItem, -wardenKills, "warden");
             finalItem.setItemMeta(meta);
         }
         if (container.has(toolStats.toolStatsKeys.getCriticalStrikes())) {
