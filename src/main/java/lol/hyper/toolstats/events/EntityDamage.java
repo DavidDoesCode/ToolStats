@@ -213,19 +213,13 @@ public class EntityDamage implements Listener {
     }
 
     public String getBossType(EntityType entity) {
-        String boss = null;
-
-        if(entity == EntityType.ENDER_DRAGON) {
-            boss = "enderdragon";
-        } else if (entity == EntityType.WITHER) {
-            boss = "wither";
-        } else if (entity == EntityType.ELDER_GUARDIAN) {
-            boss = "elderguardian";
-        } else if (entity == EntityType.WARDEN) {
-            boss = "warden";
-        }
-
-        return boss;
+        return switch (entity) {
+            case ENDER_DRAGON -> "enderdragon";
+            case WITHER -> "wither";
+            case ELDER_GUARDIAN -> "elderguardian";
+            case WARDEN -> "warden";
+            default -> null;
+        };
     }
 
     private void updateArmorDamage(PlayerInventory playerInventory, double damage) {

@@ -175,6 +175,14 @@ public class ToolStatsKeys {
         return logsStripped;
     }
 
+    public NamespacedKey getElderGuardianKills() {
+        return elderGuardianKills;
+    }
+
+    public NamespacedKey getWardenKills() {
+        return wardenKills;
+    }
+
     /**
      * Stores how an item was created.
      * 0 = crafted.
@@ -191,13 +199,5 @@ public class ToolStatsKeys {
 
     public Set<NamespacedKey> getTokenKeys() {
         return tokenKeys;
-    }
-
-    public NamespacedKey getElderGuardianKills() {
-        return elderGuardianKills;
-    }
-
-    public NamespacedKey getWardenKills() {
-        return wardenKills;
     }
 }
