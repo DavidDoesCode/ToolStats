@@ -22,6 +22,7 @@ import lol.hyper.hyperlib.bstats.HyperStats;
 import lol.hyper.hyperlib.releases.HyperUpdater;
 import lol.hyper.hyperlib.utils.TextUtils;
 import lol.hyper.toolstats.commands.CommandToolStats;
+import lol.hyper.toolstats.commands.subcommands.*;
 import lol.hyper.toolstats.events.*;
 import lol.hyper.toolstats.support.rosestacker.RoseStacker;
 import lol.hyper.toolstats.tools.*;
@@ -76,6 +77,13 @@ public final class ToolStats extends JavaPlugin {
     public InventoryClose inventoryClose;
     public PlayerDrop playerDrop;
     public RoseStacker roseStacker = null;
+
+    // subcommands
+    public FixItemLoreCommand fixItemLoreCommand;
+    public AddStatCommand addStatCommand;
+    public EditCommand editCommand;
+    public RemoveCommand removeCommand;
+    public GiveTokenCommand giveTokenCommand;
 
     @Override
     public void onEnable() {
@@ -134,6 +142,11 @@ public final class ToolStats extends JavaPlugin {
             logger.info("RoseStacker has been detected, adding support!");
             roseStacker = new RoseStacker(this);
         }
+        fixItemLoreCommand = new FixItemLoreCommand(this);
+        addStatCommand = new AddStatCommand(this);
+        editCommand = new EditCommand(this);
+        removeCommand = new RemoveCommand(this);
+        giveTokenCommand = new GiveTokenCommand(this);
 
         Bukkit.getServer().getPluginManager().registerEvents(blockBreak, this);
         Bukkit.getServer().getPluginManager().registerEvents(chunkPopulate, this);
