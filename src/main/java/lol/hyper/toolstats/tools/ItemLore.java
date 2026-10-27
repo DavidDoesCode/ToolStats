@@ -119,7 +119,7 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 toolStats.toolStatsKeys.getCropsHarvested(),
@@ -164,7 +164,7 @@ public class ItemLore {
 
         toolStats.logger.info("updating");
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 toolStats.toolStatsKeys.getBlocksMined(),
@@ -205,7 +205,7 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 toolStats.toolStatsKeys.getPlayerKills(),
@@ -246,7 +246,7 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 toolStats.toolStatsKeys.getMobKills(),
@@ -295,6 +295,7 @@ public class ItemLore {
             return null;
         }
 
+        // update the stats to the item
         return updateDoubleStat(
                 meta,
                 toolStats.toolStatsKeys.getArmorDamage(),
@@ -343,6 +344,7 @@ public class ItemLore {
             return null;
         }
 
+        // update the stats to the item
         return updateDoubleStat(
                 meta,
                 toolStats.toolStatsKeys.getDamageDone(),
@@ -369,7 +371,8 @@ public class ItemLore {
         PersistentDataContainer container = meta.getPersistentDataContainer();
         NamespacedKey statKey = toolStats.toolStatsKeys.getFlightTime();
 
-        // If disabled, remove the statistic and its associated lore.
+        // if it's disabled, don't update the stats
+        // check to see if the item has the stats, remove them if it does
         if (!toolStats.config.getBoolean("enabled.flight-time")) {
             Long flightTime = container.get(statKey, PersistentDataType.LONG);
 
@@ -377,7 +380,7 @@ public class ItemLore {
                 return null;
             }
 
-            // Remove the old flight-time lore format, if present.
+            // remove the legacy format, which probably isn't needed anymore
             if (meta.hasLore() && toolStats.config.getString("messages.flight-time-old") != null) {
                 Component oldFormat = toolStats.configTools.formatLore(
                         "flight-time-old",
@@ -390,7 +393,7 @@ public class ItemLore {
                 }
             }
 
-            // Remove the current flight-time lore.
+            // remove the current lore
             if (meta.hasLore()) {
                 Component currentFormat = toolStats.configTools.formatLoreMultiplePlaceholders(
                         "flight-time",
@@ -402,9 +405,7 @@ public class ItemLore {
                 }
             }
 
-            // Remove the statistic and its token.
             container.remove(statKey);
-
             NamespacedKey tokenKey = toolStats.toolStatsKeys.getTokenApplied();
             String appliedTokens = container.get(tokenKey, PersistentDataType.STRING);
 
@@ -421,21 +422,18 @@ public class ItemLore {
             return meta;
         }
 
-        // Check tokens and migrate if necessary.
+        // check for tokens and migrate if needed
         if (!validateTokens(meta, statKey, "flight-time")) {
             return null;
         }
 
-        // Read the current flight time.
         Long currentValue = container.get(statKey, PersistentDataType.LONG);
-
         if (currentValue == null) {
             currentValue = 0L;
         }
-
         long newValue = currentValue + duration;
 
-        // Remove legacy lore before updating.
+        // remove the legacy format, which probably isn't needed anymore
         if (meta.hasLore() && toolStats.config.getString("messages.flight-time-old") != null) {
             Component oldFormat = toolStats.configTools.formatLore(
                     "flight-time-old",
@@ -448,7 +446,7 @@ public class ItemLore {
             }
         }
 
-        // Format the old and new lore.
+        // format the lore
         Component oldLine = toolStats.configTools.formatLoreMultiplePlaceholders(
                 "flight-time",
                 toolStats.numberFormat.formatTime(currentValue)
@@ -463,12 +461,9 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic.
+        // update the stat and lore
         container.set(statKey, PersistentDataType.LONG, newValue);
-
-        // Update the lore.
         meta.lore(updateItemLore(meta, oldLine, newLine));
-
         return meta;
     }
 
@@ -503,7 +498,7 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 toolStats.toolStatsKeys.getSheepSheared(),
@@ -544,7 +539,7 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 toolStats.toolStatsKeys.getArrowsShot(),
@@ -585,7 +580,7 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 toolStats.toolStatsKeys.getFishCaught(),
@@ -646,7 +641,7 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 bossesKey,
@@ -687,7 +682,7 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 toolStats.toolStatsKeys.getCriticalStrikes(),
@@ -728,7 +723,7 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 toolStats.toolStatsKeys.getTridentThrows(),
@@ -769,7 +764,7 @@ public class ItemLore {
             return null;
         }
 
-        // Update the statistic and its lore.
+        // update the stats to the item
         return updateStat(
                 meta,
                 toolStats.toolStatsKeys.getLogsStripped(),
@@ -903,7 +898,6 @@ public class ItemLore {
 
         PersistentDataContainer container = meta.getPersistentDataContainer();
 
-        // Remove integer statistics.
         removeStat(meta, toolStats.toolStatsKeys.getPlayerKills(),
                 PersistentDataType.INTEGER, "player-kills",
                 "kills.player", "{kills}", toolStats.numberFormat::formatInt);
@@ -960,7 +954,6 @@ public class ItemLore {
                 PersistentDataType.INTEGER, "logs-stripped",
                 "logs-stripped", "{logs}", toolStats.numberFormat::formatInt);
 
-        // Remove double statistics.
         removeStat(meta, toolStats.toolStatsKeys.getArmorDamage(),
                 PersistentDataType.DOUBLE, "damage-taken",
                 "damage-taken", "{damage}", toolStats.numberFormat::formatDouble);
@@ -969,13 +962,12 @@ public class ItemLore {
                 PersistentDataType.DOUBLE, "damage-done",
                 "damage-done", "{damage}", toolStats.numberFormat::formatDouble);
 
-        // Remove flight time.
+        // hardcode this
         removeFlightTime(meta);
 
-        // Remove all applied tokens.
         container.remove(toolStats.toolStatsKeys.getTokenApplied());
 
-        // Remove ownership and creation metadata if requested.
+        // remove origins
         if (removeMeta) {
             Integer origin = container.get(
                     toolStats.toolStatsKeys.getOriginType(),
