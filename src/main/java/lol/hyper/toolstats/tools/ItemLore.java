@@ -29,6 +29,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.*;
+import java.util.function.Function;
 
 public class ItemLore {
 
@@ -99,91 +100,33 @@ public class ItemLore {
             toolStats.logger.warn("{} does NOT have any meta! Unable to update stats.", clone);
             return null;
         }
-        // read the current stats from the item
-        // if they don't exist, then start from 0
-        PersistentDataContainer container = meta.getPersistentDataContainer();
 
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.config.getBoolean("enabled.crops-harvested")) {
-            if (container.has(toolStats.toolStatsKeys.getCropsHarvested())) {
-                Integer cropsMined = container.get(toolStats.toolStatsKeys.getCropsHarvested(), PersistentDataType.INTEGER);
-                if (cropsMined == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getCropsHarvested());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "crops-mined");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldCropsMinedFormatted = toolStats.numberFormat.formatInt(cropsMined);
-                    Component lineToRemove = toolStats.configTools.formatLore("crops-harvested", "{crops}", oldCropsMinedFormatted);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getCropsHarvested(),
+                    PersistentDataType.INTEGER,
+                    "crops-mined",
+                    "crops-harvested",
+                    "{crops}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getCropsHarvested(), "crops-mined")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "crops-mined");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getCropsHarvested()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Integer cropsMined = 0;
-        if (container.has(toolStats.toolStatsKeys.getCropsHarvested(), PersistentDataType.INTEGER)) {
-            cropsMined = container.get(toolStats.toolStatsKeys.getCropsHarvested(), PersistentDataType.INTEGER);
-        }
-
-        if (cropsMined == null) {
-            cropsMined = 0;
-            toolStats.logger.warn("{} does not have valid crops-mined set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getCropsHarvested(), PersistentDataType.INTEGER, cropsMined + add);
-        String oldCropsMinedFormatted = toolStats.numberFormat.formatInt(cropsMined);
-        String newCropsMinedFormatted = toolStats.numberFormat.formatInt(cropsMined + add);
-        Component oldLine = toolStats.configTools.formatLore("crops-harvested", "{crops}", oldCropsMinedFormatted);
-        Component newLine = toolStats.configTools.formatLore("crops-harvested", "{crops}", newCropsMinedFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                toolStats.toolStatsKeys.getCropsHarvested(),
+                add,
+                "crops-harvested",
+                "{crops}"
+        );
     }
 
     /**
@@ -199,90 +142,36 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.configTools.checkConfig(clone.getType(), "blocks-mined")) {
-            if (container.has(toolStats.toolStatsKeys.getBlocksMined())) {
-                Integer blocksMined = container.get(toolStats.toolStatsKeys.getBlocksMined(), PersistentDataType.INTEGER);
-                if (blocksMined == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getBlocksMined());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "blocks-mined");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldBlocksMinedFormatted = toolStats.numberFormat.formatInt(blocksMined);
-                    Component lineToRemove = toolStats.configTools.formatLore("blocks-mined", "{blocks}", oldBlocksMinedFormatted);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            toolStats.logger.info("disabled");
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getBlocksMined(),
+                    PersistentDataType.INTEGER,
+                    "blocks-mined",
+                    "blocks-mined",
+                    "{blocks}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getBlocksMined(), "blocks-mined")) {
+            toolStats.logger.info("not valid token");
             return null;
         }
 
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "blocks-mined");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getBlocksMined()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
+        toolStats.logger.info("updating");
 
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        // read the current stats from the item
-        // if they don't exist, then start from 0
-        Integer blocksMined = 0;
-        if (container.has(toolStats.toolStatsKeys.getBlocksMined(), PersistentDataType.INTEGER)) {
-            blocksMined = container.get(toolStats.toolStatsKeys.getBlocksMined(), PersistentDataType.INTEGER);
-        }
-
-        if (blocksMined == null) {
-            blocksMined = 0;
-            toolStats.logger.warn("{} does not have valid generic-mined set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getBlocksMined(), PersistentDataType.INTEGER, blocksMined + add);
-        String oldBlocksMinedFormatted = toolStats.numberFormat.formatInt(blocksMined);
-        String newBlocksMinedFormatted = toolStats.numberFormat.formatInt(blocksMined + add);
-        Component oldLine = toolStats.configTools.formatLore("blocks-mined", "{blocks}", oldBlocksMinedFormatted);
-        Component newLine = toolStats.configTools.formatLore("blocks-mined", "{blocks}", newBlocksMinedFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                toolStats.toolStatsKeys.getBlocksMined(),
+                add,
+                "blocks-mined",
+                "{blocks}"
+        );
     }
 
     /**
@@ -298,89 +187,32 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.configTools.checkConfig(clone.getType(), "player-kills")) {
-            if (container.has(toolStats.toolStatsKeys.getPlayerKills())) {
-                Integer playerKills = container.get(toolStats.toolStatsKeys.getPlayerKills(), PersistentDataType.INTEGER);
-                if (playerKills == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getPlayerKills());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "player-kills");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldPlayerKillsFormatted = toolStats.numberFormat.formatInt(playerKills);
-                    Component lineToRemove = toolStats.configTools.formatLore("player-kills", "{kills}", oldPlayerKillsFormatted);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getPlayerKills(),
+                    PersistentDataType.INTEGER,
+                    "player-kills",
+                    "kills.player",
+                    "{kills}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getPlayerKills(), "player-kills")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "player-kills");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getPlayerKills()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Integer playerKills = 0;
-        if (container.has(toolStats.toolStatsKeys.getPlayerKills(), PersistentDataType.INTEGER)) {
-            playerKills = container.get(toolStats.toolStatsKeys.getPlayerKills(), PersistentDataType.INTEGER);
-        }
-
-        if (playerKills == null) {
-            playerKills = 0;
-            toolStats.logger.warn("{} does not have valid player-kills set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getPlayerKills(), PersistentDataType.INTEGER, playerKills + add);
-        String oldPlayerKillsFormatted = toolStats.numberFormat.formatInt(playerKills);
-        String newPlayerKillsFormatted = toolStats.numberFormat.formatInt(playerKills + add);
-        Component oldLine = toolStats.configTools.formatLore("kills.player", "{kills}", oldPlayerKillsFormatted);
-        Component newLine = toolStats.configTools.formatLore("kills.player", "{kills}", newPlayerKillsFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                toolStats.toolStatsKeys.getPlayerKills(),
+                add,
+                "kills.player",
+                "{kills}"
+        );
     }
 
     /**
@@ -396,89 +228,32 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.configTools.checkConfig(clone.getType(), "mob-kills")) {
-            if (container.has(toolStats.toolStatsKeys.getMobKills())) {
-                Integer mobKills = container.get(toolStats.toolStatsKeys.getMobKills(), PersistentDataType.INTEGER);
-                if (mobKills == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getMobKills());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "mob-kills");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldMobKillsFormatted = toolStats.numberFormat.formatInt(mobKills);
-                    Component lineToRemove = toolStats.configTools.formatLore("mob-kills", "{kills}", oldMobKillsFormatted);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getMobKills(),
+                    PersistentDataType.INTEGER,
+                    "mob-kills",
+                    "kills.mob",
+                    "{kills}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getMobKills(), "mob-kills")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "mob-kills");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getMobKills()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Integer mobKills = 0;
-        if (container.has(toolStats.toolStatsKeys.getMobKills(), PersistentDataType.INTEGER)) {
-            mobKills = container.get(toolStats.toolStatsKeys.getMobKills(), PersistentDataType.INTEGER);
-        }
-
-        if (mobKills == null) {
-            mobKills = 0;
-            toolStats.logger.warn("{} does not have valid mob-kills set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getMobKills(), PersistentDataType.INTEGER, mobKills + add);
-        String oldMobKillsFormatted = toolStats.numberFormat.formatInt(mobKills);
-        String newMobKillsFormatted = toolStats.numberFormat.formatInt(mobKills + add);
-        Component oldLine = toolStats.configTools.formatLore("kills.mob", "{kills}", oldMobKillsFormatted);
-        Component newLine = toolStats.configTools.formatLore("kills.mob", "{kills}", newMobKillsFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                toolStats.toolStatsKeys.getMobKills(),
+                add,
+                "kills.mob",
+                "{kills}"
+        );
     }
 
     /**
@@ -502,89 +277,31 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.config.getBoolean("enabled.armor-damage")) {
-            if (container.has(toolStats.toolStatsKeys.getArmorDamage())) {
-                Double armorDamage = container.get(toolStats.toolStatsKeys.getArmorDamage(), PersistentDataType.DOUBLE);
-                if (armorDamage == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getArmorDamage());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "damage-taken");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldDamageTakenFormatted = toolStats.numberFormat.formatDouble(armorDamage);
-                    Component lineToRemove = toolStats.configTools.formatLore("damage-taken", "{damage}", oldDamageTakenFormatted);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getArmorDamage(),
+                    PersistentDataType.DOUBLE,
+                    "damage-taken",
+                    "damage-taken",
+                    "{damage}",
+                    toolStats.numberFormat::formatDouble);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getArmorDamage(), "damage-taken")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "damage-taken");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getArmorDamage()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Double damageTaken = 0.0;
-        if (container.has(toolStats.toolStatsKeys.getArmorDamage(), PersistentDataType.DOUBLE)) {
-            damageTaken = container.get(toolStats.toolStatsKeys.getArmorDamage(), PersistentDataType.DOUBLE);
-        }
-
-        if (damageTaken == null) {
-            damageTaken = 0.0;
-            toolStats.logger.warn("{} does not have valid damage-taken set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getArmorDamage(), PersistentDataType.DOUBLE, damageTaken + damage);
-        String oldDamageFormatted = toolStats.numberFormat.formatDouble(damageTaken);
-        String newDamageFormatted = toolStats.numberFormat.formatDouble(damageTaken + damage);
-        Component oldLine = toolStats.configTools.formatLore("damage-taken", "{damage}", oldDamageFormatted);
-        Component newLine = toolStats.configTools.formatLore("damage-taken", "{damage}", newDamageFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        return updateDoubleStat(
+                meta,
+                toolStats.toolStatsKeys.getArmorDamage(),
+                damage,
+                "damage-taken",
+                "{damage}"
+        );
     }
 
     /**
@@ -608,89 +325,31 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.configTools.checkConfig(clone.getType(), "damage-done")) {
-            if (container.has(toolStats.toolStatsKeys.getDamageDone())) {
-                Double damageDone = container.get(toolStats.toolStatsKeys.getDamageDone(), PersistentDataType.DOUBLE);
-                if (damageDone == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getDamageDone());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "damage-done");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldDamageDoneFormatted = toolStats.numberFormat.formatDouble(damageDone);
-                    Component lineToRemove = toolStats.configTools.formatLore("damage-done", "{damage}", oldDamageDoneFormatted);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getDamageDone(),
+                    PersistentDataType.DOUBLE,
+                    "damage-done",
+                    "damage-done",
+                    "{damage}",
+                    toolStats.numberFormat::formatDouble);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getDamageDone(), "damage-done")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "damage-done");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getDamageDone()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Double damageDone = 0.0;
-        if (container.has(toolStats.toolStatsKeys.getDamageDone(), PersistentDataType.DOUBLE)) {
-            damageDone = container.get(toolStats.toolStatsKeys.getDamageDone(), PersistentDataType.DOUBLE);
-        }
-
-        if (damageDone == null) {
-            damageDone = 0.0;
-            toolStats.logger.warn("{} does not have valid damage-done set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getDamageDone(), PersistentDataType.DOUBLE, damageDone + damage);
-        String oldDamageFormatted = toolStats.numberFormat.formatDouble(damageDone);
-        String newDamageFormatted = toolStats.numberFormat.formatDouble(damageDone + damage);
-        Component oldLine = toolStats.configTools.formatLore("damage-done", "{damage}", oldDamageFormatted);
-        Component newLine = toolStats.configTools.formatLore("damage-done", "{damage}", newDamageFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        return updateDoubleStat(
+                meta,
+                toolStats.toolStatsKeys.getDamageDone(),
+                damage,
+                "damage-done",
+                "{damage}"
+        );
     }
 
     /**
@@ -701,111 +360,115 @@ public class ItemLore {
     public ItemMeta updateFlightTime(ItemStack elytra, long duration) {
         ItemStack clone = elytra.clone();
         ItemMeta meta = clone.getItemMeta();
+
         if (meta == null) {
             toolStats.logger.warn("{} does NOT have any meta! Unable to update stats.", clone);
             return null;
         }
 
         PersistentDataContainer container = meta.getPersistentDataContainer();
+        NamespacedKey statKey = toolStats.toolStatsKeys.getFlightTime();
 
-        // if it's disabled, don't update the stats
-        // check to see if the item has the stats, remove them if it does
+        // If disabled, remove the statistic and its associated lore.
         if (!toolStats.config.getBoolean("enabled.flight-time")) {
-            if (container.has(toolStats.toolStatsKeys.getFlightTime())) {
-                Long flightTime = container.get(toolStats.toolStatsKeys.getFlightTime(), PersistentDataType.LONG);
-                if (flightTime == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getFlightTime());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "flight-time");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    // if the old format is in the config, check to see if the old format is on the elytra
-                    if (toolStats.config.getString("messages.flight-time-old") != null) {
-                        String oldFormatFormatted = toolStats.numberFormat.formatDouble((double) flightTime / 1000);
-                        Component oldFormat = toolStats.configTools.formatLore("flight-time-old", "{time}", oldFormatFormatted);
-                        List<Component> newLore = removeLore(meta.lore(), oldFormat);
-                        meta.lore(newLore);
-                    }
+            Long flightTime = container.get(statKey, PersistentDataType.LONG);
 
-                    Map<String, String> oldFlightTimeFormatted = toolStats.numberFormat.formatTime(flightTime);
-                    Component lineToRemove = toolStats.configTools.formatLoreMultiplePlaceholders("flight-time", oldFlightTimeFormatted);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
+            if (flightTime == null) {
+                return null;
             }
+
+            // Remove the old flight-time lore format, if present.
+            if (meta.hasLore() && toolStats.config.getString("messages.flight-time-old") != null) {
+                Component oldFormat = toolStats.configTools.formatLore(
+                        "flight-time-old",
+                        "{time}",
+                        toolStats.numberFormat.formatDouble(flightTime / 1000.0)
+                );
+
+                if (oldFormat != null) {
+                    meta.lore(removeLore(meta.lore(), oldFormat));
+                }
+            }
+
+            // Remove the current flight-time lore.
+            if (meta.hasLore()) {
+                Component currentFormat = toolStats.configTools.formatLoreMultiplePlaceholders(
+                        "flight-time",
+                        toolStats.numberFormat.formatTime(flightTime)
+                );
+
+                if (currentFormat != null) {
+                    meta.lore(removeLore(meta.lore(), currentFormat));
+                }
+            }
+
+            // Remove the statistic and its token.
+            container.remove(statKey);
+
+            NamespacedKey tokenKey = toolStats.toolStatsKeys.getTokenApplied();
+            String appliedTokens = container.get(tokenKey, PersistentDataType.STRING);
+
+            if (appliedTokens != null) {
+                List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "flight-time");
+
+                if (newTokens.isEmpty()) {
+                    container.remove(tokenKey);
+                } else {
+                    container.set(tokenKey, PersistentDataType.STRING, String.join(",", newTokens));
+                }
+            }
+
+            return meta;
+        }
+
+        // Check tokens and migrate if necessary.
+        if (!validateTokens(meta, statKey, "flight-time")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "flight-time");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getFlightTime()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
+        // Read the current flight time.
+        Long currentValue = container.get(statKey, PersistentDataType.LONG);
 
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
+        if (currentValue == null) {
+            currentValue = 0L;
         }
 
-        // read the current stats from the item
-        // if they don't exist, then start from 0
-        Long flightTime = 0L;
-        if (container.has(toolStats.toolStatsKeys.getFlightTime(), PersistentDataType.LONG)) {
-            flightTime = container.get(toolStats.toolStatsKeys.getFlightTime(), PersistentDataType.LONG);
-        }
+        long newValue = currentValue + duration;
 
-        if (flightTime == null) {
-            flightTime = 0L;
-            toolStats.logger.warn("{} does not have valid flight-time set! Resting to zero. This should NEVER happen.", flightTime);
-        }
+        // Remove legacy lore before updating.
+        if (meta.hasLore() && toolStats.config.getString("messages.flight-time-old") != null) {
+            Component oldFormat = toolStats.configTools.formatLore(
+                    "flight-time-old",
+                    "{time}",
+                    toolStats.numberFormat.formatDouble(currentValue / 1000.0)
+            );
 
-        container.set(toolStats.toolStatsKeys.getFlightTime(), PersistentDataType.LONG, flightTime + duration);
-        Map<String, String> oldFlightFormatted = toolStats.numberFormat.formatTime(flightTime);
-        Map<String, String> newFlightFormatted = toolStats.numberFormat.formatTime(flightTime + duration);
-        // if the old format is in the config, check to see if the old format is on the elytra
-        if (toolStats.config.getString("messages.flight-time-old") != null) {
-            if (meta.hasLore()) {
-                String oldFormatFormatted = toolStats.numberFormat.formatDouble((double) flightTime / 1000);
-                Component oldFormat = toolStats.configTools.formatLore("flight-time-old", "{time}", oldFormatFormatted);
+            if (oldFormat != null) {
                 meta.lore(removeLore(meta.lore(), oldFormat));
             }
         }
-        Component oldLine = toolStats.configTools.formatLoreMultiplePlaceholders("flight-time", oldFlightFormatted);
-        Component newLine = toolStats.configTools.formatLoreMultiplePlaceholders("flight-time", newFlightFormatted);
+
+        // Format the old and new lore.
+        Component oldLine = toolStats.configTools.formatLoreMultiplePlaceholders(
+                "flight-time",
+                toolStats.numberFormat.formatTime(currentValue)
+        );
+
+        Component newLine = toolStats.configTools.formatLoreMultiplePlaceholders(
+                "flight-time",
+                toolStats.numberFormat.formatTime(newValue)
+        );
+
         if (oldLine == null || newLine == null) {
             return null;
         }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
+
+        // Update the statistic.
+        container.set(statKey, PersistentDataType.LONG, newValue);
+
+        // Update the lore.
+        meta.lore(updateItemLore(meta, oldLine, newLine));
+
         return meta;
     }
 
@@ -822,89 +485,32 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.config.getBoolean("enabled.sheep-sheared")) {
-            if (container.has(toolStats.toolStatsKeys.getSheepSheared())) {
-                Integer sheepSheared = container.get(toolStats.toolStatsKeys.getSheepSheared(), PersistentDataType.INTEGER);
-                if (sheepSheared == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getSheepSheared());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "sheep-sheared");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldSheepShearedFormatted = toolStats.numberFormat.formatInt(sheepSheared);
-                    Component lineToRemove = toolStats.configTools.formatLore("sheep-sheared", "{sheep}", oldSheepShearedFormatted);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getSheepSheared(),
+                    PersistentDataType.INTEGER,
+                    "sheep-sheared",
+                    "sheep-sheared",
+                    "{sheep}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getSheepSheared(), "sheep-sheared")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "sheep-sheared");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getSheepSheared()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Integer sheepSheared = 0;
-        if (container.has(toolStats.toolStatsKeys.getSheepSheared(), PersistentDataType.INTEGER)) {
-            sheepSheared = container.get(toolStats.toolStatsKeys.getSheepSheared(), PersistentDataType.INTEGER);
-        }
-
-        if (sheepSheared == null) {
-            sheepSheared = 0;
-            toolStats.logger.warn("{} does not have valid sheared set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getSheepSheared(), PersistentDataType.INTEGER, sheepSheared + add);
-        String oldSheepFormatted = toolStats.numberFormat.formatInt(sheepSheared);
-        String newSheepFormatted = toolStats.numberFormat.formatInt(sheepSheared + add);
-        Component oldLine = toolStats.configTools.formatLore("sheep-sheared", "{sheep}", oldSheepFormatted);
-        Component newLine = toolStats.configTools.formatLore("sheep-sheared", "{sheep}", newSheepFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                toolStats.toolStatsKeys.getSheepSheared(),
+                add,
+                "sheep-sheared",
+                "{sheep}"
+        );
     }
 
     /**
@@ -920,91 +526,32 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.config.getBoolean("enabled.arrows-shot")) {
-            if (container.has(toolStats.toolStatsKeys.getArrowsShot())) {
-                Integer arrowsShot = container.get(toolStats.toolStatsKeys.getArrowsShot(), PersistentDataType.INTEGER);
-                if (arrowsShot == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getArrowsShot());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "arrows-shot");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldArrowsShotFormatted = toolStats.numberFormat.formatInt(arrowsShot);
-                    Component lineToRemove = toolStats.configTools.formatLore("arrows-shot", "{arrows}", oldArrowsShotFormatted);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getArrowsShot(),
+                    PersistentDataType.INTEGER,
+                    "arrows-shot",
+                    "arrows-shot",
+                    "{arrows}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getArrowsShot(), "arrows-shot")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "arrows-shot");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getArrowsShot()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        // read the current stats from the item
-        // if they don't exist, then start from 0
-        Integer arrowsShot = 0;
-        if (container.has(toolStats.toolStatsKeys.getArrowsShot(), PersistentDataType.INTEGER)) {
-            arrowsShot = container.get(toolStats.toolStatsKeys.getArrowsShot(), PersistentDataType.INTEGER);
-        }
-
-        if (arrowsShot == null) {
-            arrowsShot = 0;
-            toolStats.logger.warn("{} does not have valid arrows-shot set! Resting to zero. This should NEVER happen.", arrowsShot);
-        }
-
-        container.set(toolStats.toolStatsKeys.getArrowsShot(), PersistentDataType.INTEGER, arrowsShot + add);
-        String oldArrowsFormatted = toolStats.numberFormat.formatInt(arrowsShot);
-        String newArrowsFormatted = toolStats.numberFormat.formatInt(arrowsShot + add);
-        Component oldLine = toolStats.configTools.formatLore("arrows-shot", "{arrows}", oldArrowsFormatted);
-        Component newLine = toolStats.configTools.formatLore("arrows-shot", "{arrows}", newArrowsFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                toolStats.toolStatsKeys.getArrowsShot(),
+                add,
+                "arrows-shot",
+                "{arrows}"
+        );
     }
 
     /**
@@ -1020,89 +567,32 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.config.getBoolean("enabled.fish-caught")) {
-            if (container.has(toolStats.toolStatsKeys.getFishCaught())) {
-                Integer fishCaught = container.get(toolStats.toolStatsKeys.getFishCaught(), PersistentDataType.INTEGER);
-                if (fishCaught == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getFishCaught());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "fish-caught");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldFishCaught = toolStats.numberFormat.formatInt(fishCaught);
-                    Component lineToRemove = toolStats.configTools.formatLore("fished.fish-caught", "{fish}", oldFishCaught);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getFishCaught(),
+                    PersistentDataType.INTEGER,
+                    "fish-caught",
+                    "fished.fish-caught",
+                    "{fish}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getFishCaught(), "fish-caught")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "fish-caught");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getFishCaught()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Integer fishCaught = 0;
-        if (container.has(toolStats.toolStatsKeys.getFishCaught(), PersistentDataType.INTEGER)) {
-            fishCaught = container.get(toolStats.toolStatsKeys.getFishCaught(), PersistentDataType.INTEGER);
-        }
-
-        if (fishCaught == null) {
-            fishCaught = 0;
-            toolStats.logger.warn("{} does not have valid fish-caught set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getFishCaught(), PersistentDataType.INTEGER, fishCaught + add);
-        String oldFishFormatted = toolStats.numberFormat.formatInt(fishCaught);
-        String newFishFormatted = toolStats.numberFormat.formatInt(fishCaught + add);
-        Component oldLine = toolStats.configTools.formatLore("fished.fish-caught", "{fish}", oldFishFormatted);
-        Component newLine = toolStats.configTools.formatLore("fished.fish-caught", "{fish}", newFishFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                toolStats.toolStatsKeys.getFishCaught(),
+                add,
+                "fished.fish-caught",
+                "{fish}"
+        );
     }
 
     /**
@@ -1119,8 +609,6 @@ public class ItemLore {
             toolStats.logger.warn("{} does NOT have any meta! Unable to update stats.", clone);
             return null;
         }
-
-        PersistentDataContainer container = meta.getPersistentDataContainer();
 
         NamespacedKey bossesKey = null;
         if (boss.equalsIgnoreCase("wither")) {
@@ -1143,84 +631,29 @@ public class ItemLore {
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.config.getBoolean("enabled.bosses-killed." + boss)) {
-            if (container.has(bossesKey)) {
-                Integer bossesKilled = container.get(bossesKey, PersistentDataType.INTEGER);
-                if (bossesKilled == null) {
-                    return null;
-                }
-                container.remove(bossesKey);
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "wither-kills");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldBossesKilled = toolStats.numberFormat.formatInt(bossesKilled);
-                    Component lineToRemove = toolStats.configTools.formatLore("bosses-killed." + boss, "{kills}", oldBossesKilled);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    bossesKey,
+                    PersistentDataType.INTEGER,
+                    boss + "-kills",
+                    "bosses-killed." + boss,
+                    "{kills}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, bossesKey, boss + "-kills")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, boss + "-kills");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(bossesKey) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Integer bossesKilled = 0;
-        if (container.has(bossesKey, PersistentDataType.INTEGER)) {
-            bossesKilled = container.get(bossesKey, PersistentDataType.INTEGER);
-        }
-
-        if (bossesKilled == null) {
-            bossesKilled = 0;
-            toolStats.logger.warn("{} does not have valid {} set! Resting to zero. This should NEVER happen.", clone, boss);
-        }
-
-        container.set(bossesKey, PersistentDataType.INTEGER, bossesKilled + add);
-        String oldBossesKilledFormatted = toolStats.numberFormat.formatInt(bossesKilled);
-        String newBossesKilledFormatted = toolStats.numberFormat.formatInt(bossesKilled + add);
-        Component oldLine = toolStats.configTools.formatLore("bosses-killed." + boss, "{kills}", oldBossesKilledFormatted);
-        Component newLine = toolStats.configTools.formatLore("bosses-killed." + boss, "{kills}", newBossesKilledFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                bossesKey,
+                add,
+                "bosses-killed." + boss,
+                "{kills}"
+        );
     }
 
     /**
@@ -1236,89 +669,32 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.config.getBoolean("enabled.critical-strikes")) {
-            if (container.has(toolStats.toolStatsKeys.getCriticalStrikes())) {
-                Integer criticalStrikes = container.get(toolStats.toolStatsKeys.getCriticalStrikes(), PersistentDataType.INTEGER);
-                if (criticalStrikes == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getCriticalStrikes());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "critical-strikes");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldCriticalStrikes = toolStats.numberFormat.formatInt(criticalStrikes);
-                    Component lineToRemove = toolStats.configTools.formatLore("critical-strikes", "{strikes}", oldCriticalStrikes);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getCriticalStrikes(),
+                    PersistentDataType.INTEGER,
+                    "critical-strikes",
+                    "critical-strikes",
+                    "{strikes}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getCriticalStrikes(), "critical-strikes")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "critical-strikes");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getCriticalStrikes()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Integer criticalStrikes = 0;
-        if (container.has(toolStats.toolStatsKeys.getCriticalStrikes(), PersistentDataType.INTEGER)) {
-            criticalStrikes = container.get(toolStats.toolStatsKeys.getCriticalStrikes(), PersistentDataType.INTEGER);
-        }
-
-        if (criticalStrikes == null) {
-            criticalStrikes = 0;
-            toolStats.logger.warn("{} does not have valid critical-strikes set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getCriticalStrikes(), PersistentDataType.INTEGER, criticalStrikes + add);
-        String oldCriticalStrikesFormatted = toolStats.numberFormat.formatInt(criticalStrikes);
-        String newCriticalStrikesFormatted = toolStats.numberFormat.formatInt(criticalStrikes + add);
-        Component oldLine = toolStats.configTools.formatLore("critical-strikes", "{strikes}", oldCriticalStrikesFormatted);
-        Component newLine = toolStats.configTools.formatLore("critical-strikes", "{strikes}", newCriticalStrikesFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                toolStats.toolStatsKeys.getCriticalStrikes(),
+                add,
+                "critical-strikes",
+                "{strikes}"
+        );
     }
 
     /**
@@ -1334,89 +710,32 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.config.getBoolean("enabled.trident-throws")) {
-            if (container.has(toolStats.toolStatsKeys.getTridentThrows())) {
-                Integer tridentThrows = container.get(toolStats.toolStatsKeys.getTridentThrows(), PersistentDataType.INTEGER);
-                if (tridentThrows == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getTridentThrows());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "trident-throws");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldTridentThrows = toolStats.numberFormat.formatInt(tridentThrows);
-                    Component lineToRemove = toolStats.configTools.formatLore("trident-throws", "{times}", oldTridentThrows);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getTridentThrows(),
+                    PersistentDataType.INTEGER,
+                    "trident-throws",
+                    "trident-throws",
+                    "{times}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getTridentThrows(), "trident-throws")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "trident-throws");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getTridentThrows()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Integer tridentThrows = 0;
-        if (container.has(toolStats.toolStatsKeys.getTridentThrows(), PersistentDataType.INTEGER)) {
-            tridentThrows = container.get(toolStats.toolStatsKeys.getTridentThrows(), PersistentDataType.INTEGER);
-        }
-
-        if (tridentThrows == null) {
-            tridentThrows = 0;
-            toolStats.logger.warn("{} does not have valid trident-throws set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getTridentThrows(), PersistentDataType.INTEGER, tridentThrows + add);
-        String oldTridentThrowsFormatted = toolStats.numberFormat.formatInt(tridentThrows);
-        String newTridentThrowsFormatted = toolStats.numberFormat.formatInt(tridentThrows + add);
-        Component oldLine = toolStats.configTools.formatLore("trident-throws", "{times}", oldTridentThrowsFormatted);
-        Component newLine = toolStats.configTools.formatLore("trident-throws", "{times}", newTridentThrowsFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                toolStats.toolStatsKeys.getTridentThrows(),
+                add,
+                "trident-throws",
+                "{times}"
+        );
     }
 
     /**
@@ -1432,89 +751,32 @@ public class ItemLore {
             return null;
         }
 
-        PersistentDataContainer container = meta.getPersistentDataContainer();
-
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.config.getBoolean("enabled.logs-stripped")) {
-            if (container.has(toolStats.toolStatsKeys.getLogsStripped())) {
-                Integer logsStripped = container.get(toolStats.toolStatsKeys.getLogsStripped(), PersistentDataType.INTEGER);
-                if (logsStripped == null) {
-                    return null;
-                }
-                container.remove(toolStats.toolStatsKeys.getLogsStripped());
-                // remove the applied token if this stat is disabled
-                if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-                    String appliedTokens = container.get(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING);
-                    if (appliedTokens != null) {
-                        // remove the token from the list
-                        // if the list is empty, remove the PDC
-                        // otherwise set the PDC back with the new list
-                        List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, "logs-stripped");
-                        if (!newTokens.isEmpty()) {
-                            container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, String.join(",", newTokens));
-                        } else {
-                            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-                        }
-                    }
-                }
-                if (meta.hasLore()) {
-                    String oldLogsStripped = toolStats.numberFormat.formatInt(logsStripped);
-                    Component lineToRemove = toolStats.configTools.formatLore("logs-stripped", "{logs}", oldLogsStripped);
-                    List<Component> newLore = removeLore(meta.lore(), lineToRemove);
-                    meta.lore(newLore);
-                }
-                return meta;
-            }
+            return removeStat(
+                    meta,
+                    toolStats.toolStatsKeys.getLogsStripped(),
+                    PersistentDataType.INTEGER,
+                    "logs-stripped",
+                    "logs-stripped",
+                    "{logs}",
+                    toolStats.numberFormat::formatInt);
+        }
+
+        // check for tokens and migrate if needed
+        if (!validateTokens(meta, toolStats.toolStatsKeys.getLogsStripped(), "logs-stripped")) {
             return null;
         }
 
-        // check for tokens
-        boolean validToken = toolStats.itemChecker.checkTokens(container, "logs-stripped");
-        // check for tokens
-        if (toolStats.config.getBoolean("tokens.enabled")) {
-            // if the item has stats but no token, add the token
-            if (container.has(toolStats.toolStatsKeys.getLogsStripped()) && !validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-
-            // the item does not have a valid token
-            if (!validToken) {
-                return null;
-            }
-        } else {
-            if (!validToken) {
-                String newTokens = toolStats.itemChecker.addTokensToExisting(clone);
-                if (newTokens != null) {
-                    container.set(toolStats.toolStatsKeys.getTokenApplied(), PersistentDataType.STRING, newTokens);
-                }
-            }
-        }
-
-        Integer logsStripped = 0;
-        if (container.has(toolStats.toolStatsKeys.getLogsStripped(), PersistentDataType.INTEGER)) {
-            logsStripped = container.get(toolStats.toolStatsKeys.getLogsStripped(), PersistentDataType.INTEGER);
-        }
-
-        if (logsStripped == null) {
-            logsStripped = 0;
-            toolStats.logger.warn("{} does not have valid logs-stripped set! Resting to zero. This should NEVER happen.", clone);
-        }
-
-        container.set(toolStats.toolStatsKeys.getLogsStripped(), PersistentDataType.INTEGER, logsStripped + add);
-        String oldLogsStrippedFormatted = toolStats.numberFormat.formatInt(logsStripped);
-        String newLogsStrippedFormatted = toolStats.numberFormat.formatInt(logsStripped + add);
-        Component oldLine = toolStats.configTools.formatLore("logs-stripped", "{logs}", oldLogsStrippedFormatted);
-        Component newLine = toolStats.configTools.formatLore("logs-stripped", "{logs}", newLogsStrippedFormatted);
-        if (oldLine == null || newLine == null) {
-            return null;
-        }
-        List<Component> newLore = updateItemLore(meta, oldLine, newLine);
-        meta.lore(newLore);
-        return meta;
+        // Update the statistic and its lore.
+        return updateStat(
+                meta,
+                toolStats.toolStatsKeys.getLogsStripped(),
+                add,
+                "logs-stripped",
+                "{logs}"
+        );
     }
 
     /**
@@ -1627,224 +889,392 @@ public class ItemLore {
     /**
      * Remove all stats, ownership, and creation time from an item.
      *
-     * @param inputItem  The input item to remove stats from.
+     * @param inputItem The input item to remove stats from.
      * @param removeMeta Remove ownership and creation time?
+     * @return The item without its statistics.
      */
     public ItemStack removeAll(ItemStack inputItem, boolean removeMeta) {
         ItemStack finalItem = inputItem.clone();
         ItemMeta meta = finalItem.getItemMeta();
+
+        if (meta == null) {
+            return finalItem;
+        }
+
         PersistentDataContainer container = meta.getPersistentDataContainer();
 
-        // remove the applied tokens
-        if (container.has(toolStats.toolStatsKeys.getTokenApplied())) {
-            container.remove(toolStats.toolStatsKeys.getTokenApplied());
-        }
+        // Remove integer statistics.
+        removeStat(meta, toolStats.toolStatsKeys.getPlayerKills(),
+                PersistentDataType.INTEGER, "player-kills",
+                "kills.player", "{kills}", toolStats.numberFormat::formatInt);
 
-        if (container.has(toolStats.toolStatsKeys.getPlayerKills())) {
-            Integer playerKills = container.get(toolStats.toolStatsKeys.getPlayerKills(), PersistentDataType.INTEGER);
-            if (playerKills != null) {
-                container.remove(toolStats.toolStatsKeys.getPlayerKills());
+        removeStat(meta, toolStats.toolStatsKeys.getMobKills(),
+                PersistentDataType.INTEGER, "mob-kills",
+                "kills.mob", "{kills}", toolStats.numberFormat::formatInt);
 
-                String playerKillsFormatted = toolStats.numberFormat.formatInt(playerKills);
-                Component lineToRemove = toolStats.configTools.formatLore("kills.player", "{kills}", playerKillsFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getMobKills())) {
-            Integer mobKills = container.get(toolStats.toolStatsKeys.getMobKills(), PersistentDataType.INTEGER);
-            if (mobKills != null) {
-                container.remove(toolStats.toolStatsKeys.getMobKills());
-                String mobKillsFormatted = toolStats.numberFormat.formatInt(mobKills);
-                Component lineToRemove = toolStats.configTools.formatLore("kills.mob", "{kills}", mobKillsFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getBlocksMined())) {
-            Integer blocksMined = container.get(toolStats.toolStatsKeys.getBlocksMined(), PersistentDataType.INTEGER);
-            if (blocksMined != null) {
-                container.remove(toolStats.toolStatsKeys.getBlocksMined());
-                String blocksMinedFormatted = toolStats.numberFormat.formatInt(blocksMined);
-                Component lineToRemove = toolStats.configTools.formatLore("blocks-mined", "{blocks}", blocksMinedFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getCropsHarvested())) {
-            Integer cropsHarvested = container.get(toolStats.toolStatsKeys.getCropsHarvested(), PersistentDataType.INTEGER);
-            if (cropsHarvested != null) {
-                container.remove(toolStats.toolStatsKeys.getCropsHarvested());
-                String cropsHarvestedFormatted = toolStats.numberFormat.formatInt(cropsHarvested);
-                Component lineToRemove = toolStats.configTools.formatLore("crops-harvested", "{crops}", cropsHarvestedFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getFishCaught())) {
-            Integer fishCaught = container.get(toolStats.toolStatsKeys.getFishCaught(), PersistentDataType.INTEGER);
-            if (fishCaught != null) {
-                container.remove(toolStats.toolStatsKeys.getFishCaught());
-                String fishCaughtFormatted = toolStats.numberFormat.formatInt(fishCaught);
-                Component lineToRemove = toolStats.configTools.formatLore("fished.fish-caught", "{fish}", fishCaughtFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getSheepSheared())) {
-            Integer sheepSheared = container.get(toolStats.toolStatsKeys.getSheepSheared(), PersistentDataType.INTEGER);
-            if (sheepSheared != null) {
-                container.remove(toolStats.toolStatsKeys.getSheepSheared());
-                String sheepShearedFormatted = toolStats.numberFormat.formatInt(sheepSheared);
-                Component lineToRemove = toolStats.configTools.formatLore("sheep-sheared", "{sheep}", sheepShearedFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getArmorDamage())) {
-            Double armorDamage = container.get(toolStats.toolStatsKeys.getArmorDamage(), PersistentDataType.DOUBLE);
-            if (armorDamage != null) {
-                container.remove(toolStats.toolStatsKeys.getArmorDamage());
-                String armorDamageFormatted = toolStats.numberFormat.formatDouble(armorDamage);
-                Component lineToRemove = toolStats.configTools.formatLore("damage-taken", "{damage}", armorDamageFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getDamageDone())) {
-            Double damageDone = container.get(toolStats.toolStatsKeys.getDamageDone(), PersistentDataType.DOUBLE);
-            if (damageDone != null) {
-                container.remove(toolStats.toolStatsKeys.getDamageDone());
-                String damageDoneFormatted = toolStats.numberFormat.formatDouble(damageDone);
-                Component lineToRemove = toolStats.configTools.formatLore("damage-done", "{damage}", damageDoneFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getArrowsShot())) {
-            Integer arrowsShot = container.get(toolStats.toolStatsKeys.getArrowsShot(), PersistentDataType.INTEGER);
-            if (arrowsShot != null) {
-                container.remove(toolStats.toolStatsKeys.getArrowsShot());
-                String arrowsShotFormatted = toolStats.numberFormat.formatInt(arrowsShot);
-                Component lineToRemove = toolStats.configTools.formatLore("arrows-shot", "{arrows}", arrowsShotFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getFlightTime())) {
-            Long flightTime = container.get(toolStats.toolStatsKeys.getFlightTime(), PersistentDataType.LONG);
-            if (flightTime != null) {
-                container.remove(toolStats.toolStatsKeys.getFlightTime());
-                Map<String, String> flightTimeFormatted = toolStats.numberFormat.formatTime(flightTime);
-                Component lineToRemove = toolStats.configTools.formatLoreMultiplePlaceholders("flight-time", flightTimeFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getWitherKills())) {
-            Integer witherKills = container.get(toolStats.toolStatsKeys.getWitherKills(), PersistentDataType.INTEGER);
-            if (witherKills != null) {
-                container.remove(toolStats.toolStatsKeys.getWitherKills());
-                String witherKillsFormatted = toolStats.numberFormat.formatInt(witherKills);
-                Component lineToRemove = toolStats.configTools.formatLore("bosses-killed.wither", "{kills}", witherKillsFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getEnderDragonKills())) {
-            Integer enderDragonKills = container.get(toolStats.toolStatsKeys.getEnderDragonKills(), PersistentDataType.INTEGER);
-            if (enderDragonKills != null) {
-                container.remove(toolStats.toolStatsKeys.getEnderDragonKills());
-                String enderDragonKillsFormatted = toolStats.numberFormat.formatInt(enderDragonKills);
-                Component lineToRemove = toolStats.configTools.formatLore("bosses-killed.enderdragon", "{kills}", enderDragonKillsFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getElderGuardianKills())) {
-            Integer elderGuardianKills = container.get(toolStats.toolStatsKeys.getElderGuardianKills(), PersistentDataType.INTEGER);
-            if (elderGuardianKills != null) {
-                container.remove(toolStats.toolStatsKeys.getElderGuardianKills());
-                String elderGuardianKillsFormatted = toolStats.numberFormat.formatInt(elderGuardianKills);
-                Component lineToRemove = toolStats.configTools.formatLore("bosses-killed.elderguardian", "{kills}", elderGuardianKillsFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getWardenKills())) {
-            Integer wardenKills = container.get(toolStats.toolStatsKeys.getWardenKills(), PersistentDataType.INTEGER);
-            if (wardenKills != null) {
-                container.remove(toolStats.toolStatsKeys.getWardenKills());
-                String wardenKillsFormatted = toolStats.numberFormat.formatInt(wardenKills);
-                Component lineToRemove = toolStats.configTools.formatLore("bosses-killed.warden", "{kills}", wardenKillsFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
+        removeStat(meta, toolStats.toolStatsKeys.getBlocksMined(),
+                PersistentDataType.INTEGER, "blocks-mined",
+                "blocks-mined", "{blocks}", toolStats.numberFormat::formatInt);
 
-        if (container.has(toolStats.toolStatsKeys.getCriticalStrikes())) {
-            Integer criticalStrikes = container.get(toolStats.toolStatsKeys.getCriticalStrikes(), PersistentDataType.INTEGER);
-            if (criticalStrikes != null) {
-                container.remove(toolStats.toolStatsKeys.getCriticalStrikes());
-                String criticalStrikesFormatted = toolStats.numberFormat.formatInt(criticalStrikes);
-                Component lineToRemove = toolStats.configTools.formatLore("critical-strikes", "{strikes}", criticalStrikesFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getTridentThrows())) {
-            Integer tridentThrows = container.get(toolStats.toolStatsKeys.getTridentThrows(), PersistentDataType.INTEGER);
-            if (tridentThrows != null) {
-                container.remove(toolStats.toolStatsKeys.getTridentThrows());
-                String tridentThrowsFormatted = toolStats.numberFormat.formatInt(tridentThrows);
-                Component lineToRemove = toolStats.configTools.formatLore("trident-throws", "{times}", tridentThrowsFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
-        if (container.has(toolStats.toolStatsKeys.getLogsStripped())) {
-            Integer logsStripped = container.get(toolStats.toolStatsKeys.getLogsStripped(), PersistentDataType.INTEGER);
-            if (logsStripped != null) {
-                container.remove(toolStats.toolStatsKeys.getLogsStripped());
-                String logsStrippedFormatted = toolStats.numberFormat.formatInt(logsStripped);
-                Component lineToRemove = toolStats.configTools.formatLore("logs-stripped", "{logs}", logsStrippedFormatted);
-                meta.lore(removeLore(meta.lore(), lineToRemove));
-                finalItem.setItemMeta(meta);
-            }
-        }
+        removeStat(meta, toolStats.toolStatsKeys.getCropsHarvested(),
+                PersistentDataType.INTEGER, "crops-mined",
+                "crops-harvested", "{crops}", toolStats.numberFormat::formatInt);
+
+        removeStat(meta, toolStats.toolStatsKeys.getFishCaught(),
+                PersistentDataType.INTEGER, "fish-caught",
+                "fished.fish-caught", "{fish}", toolStats.numberFormat::formatInt);
+
+        removeStat(meta, toolStats.toolStatsKeys.getSheepSheared(),
+                PersistentDataType.INTEGER, "sheep-sheared",
+                "sheep-sheared", "{sheep}", toolStats.numberFormat::formatInt);
+
+        removeStat(meta, toolStats.toolStatsKeys.getArrowsShot(),
+                PersistentDataType.INTEGER, "arrows-shot",
+                "arrows-shot", "{arrows}", toolStats.numberFormat::formatInt);
+
+        removeStat(meta, toolStats.toolStatsKeys.getWitherKills(),
+                PersistentDataType.INTEGER, "wither-kills",
+                "bosses-killed.wither", "{kills}", toolStats.numberFormat::formatInt);
+
+        removeStat(meta, toolStats.toolStatsKeys.getEnderDragonKills(),
+                PersistentDataType.INTEGER, "enderdragon-kills",
+                "bosses-killed.enderdragon", "{kills}", toolStats.numberFormat::formatInt);
+
+        removeStat(meta, toolStats.toolStatsKeys.getElderGuardianKills(),
+                PersistentDataType.INTEGER, "elderguardian-kills",
+                "bosses-killed.elderguardian", "{kills}", toolStats.numberFormat::formatInt);
+
+        removeStat(meta, toolStats.toolStatsKeys.getWardenKills(),
+                PersistentDataType.INTEGER, "warden-kills",
+                "bosses-killed.warden", "{kills}", toolStats.numberFormat::formatInt);
+
+        removeStat(meta, toolStats.toolStatsKeys.getCriticalStrikes(),
+                PersistentDataType.INTEGER, "critical-strikes",
+                "critical-strikes", "{strikes}", toolStats.numberFormat::formatInt);
+
+        removeStat(meta, toolStats.toolStatsKeys.getTridentThrows(),
+                PersistentDataType.INTEGER, "trident-throws",
+                "trident-throws", "{times}", toolStats.numberFormat::formatInt);
+
+        removeStat(meta, toolStats.toolStatsKeys.getLogsStripped(),
+                PersistentDataType.INTEGER, "logs-stripped",
+                "logs-stripped", "{logs}", toolStats.numberFormat::formatInt);
+
+        // Remove double statistics.
+        removeStat(meta, toolStats.toolStatsKeys.getArmorDamage(),
+                PersistentDataType.DOUBLE, "damage-taken",
+                "damage-taken", "{damage}", toolStats.numberFormat::formatDouble);
+
+        removeStat(meta, toolStats.toolStatsKeys.getDamageDone(),
+                PersistentDataType.DOUBLE, "damage-done",
+                "damage-done", "{damage}", toolStats.numberFormat::formatDouble);
+
+        // Remove flight time.
+        removeFlightTime(meta);
+
+        // Remove all applied tokens.
+        container.remove(toolStats.toolStatsKeys.getTokenApplied());
+
+        // Remove ownership and creation metadata if requested.
         if (removeMeta) {
-            Integer origin = null;
-            if (container.has(toolStats.toolStatsKeys.getOriginType())) {
-                origin = container.get(toolStats.toolStatsKeys.getOriginType(), PersistentDataType.INTEGER);
-            }
+            Integer origin = container.get(
+                    toolStats.toolStatsKeys.getOriginType(),
+                    PersistentDataType.INTEGER
+            );
 
-            if (container.has(toolStats.toolStatsKeys.getTimeCreated())) {
-                Long timeCreated = container.get(toolStats.toolStatsKeys.getTimeCreated(), PersistentDataType.LONG);
-                if (timeCreated != null && origin != null) {
-                    container.remove(toolStats.toolStatsKeys.getTimeCreated());
-                    Component timeCreatedLore = formatCreationTime(timeCreated, origin, finalItem);
+            Long timeCreated = container.get(
+                    toolStats.toolStatsKeys.getTimeCreated(),
+                    PersistentDataType.LONG
+            );
+
+            if (timeCreated != null && origin != null) {
+                Component timeCreatedLore = formatCreationTime(timeCreated, origin, finalItem);
+
+                if (timeCreatedLore != null && meta.hasLore()) {
                     meta.lore(removeLore(meta.lore(), timeCreatedLore));
                 }
+
+                container.remove(toolStats.toolStatsKeys.getTimeCreated());
             }
-            if (container.has(toolStats.toolStatsKeys.getItemOwner())) {
-                UUID owner = container.get(toolStats.toolStatsKeys.getItemOwner(), new UUIDDataType());
-                if (owner != null && origin != null) {
-                    container.remove(toolStats.toolStatsKeys.getItemOwner());
-                    String ownerName = Bukkit.getOfflinePlayer(owner).getName();
-                    if (ownerName != null) {
-                        Component ownerLore = formatOwner(ownerName, origin, finalItem);
+
+            UUID owner = container.get(
+                    toolStats.toolStatsKeys.getItemOwner(),
+                    new UUIDDataType()
+            );
+
+            if (owner != null && origin != null) {
+                String ownerName = Bukkit.getOfflinePlayer(owner).getName();
+
+                if (ownerName != null) {
+                    Component ownerLore = formatOwner(ownerName, origin, finalItem);
+
+                    if (ownerLore != null && meta.hasLore()) {
                         meta.lore(removeLore(meta.lore(), ownerLore));
                     }
                 }
+
+                container.remove(toolStats.toolStatsKeys.getItemOwner());
             }
 
-            if (origin != null) {
-                container.remove(toolStats.toolStatsKeys.getOriginType());
-            }
-
-            finalItem.setItemMeta(meta);
+            container.remove(toolStats.toolStatsKeys.getOriginType());
+            container.remove(toolStats.toolStatsKeys.getTimeCreated());
+            container.remove(toolStats.toolStatsKeys.getItemOwner());
+            container.remove(toolStats.toolStatsKeys.getOriginType());
         }
 
+        // Apply all changes once.
+        finalItem.setItemMeta(meta);
+
         return finalItem;
+    }
+
+    /**
+     * Removes a statistic, its associated token, and lore from an item's metadata.
+     *
+     * @param meta The item's metadata.
+     * @param statKey The namespaced key of the statistic to remove.
+     * @param dataType The persistent data type of the statistic.
+     * @param tokenKey The identifier of the associated token.
+     * @param loreKey The configuration key for the statistic's lore.
+     * @param placeholder The placeholder to replace in the lore.
+     * @param formatter The function used to format the statistic's value.
+     * @param <T> The primitive type stored in the persistent data container.
+     * @param <Z> The Java type returned by the persistent data container.
+     * @return The updated item metadata, or null if the statistic does not exist.
+     */
+    private <T, Z> ItemMeta removeStat(
+            ItemMeta meta,
+            NamespacedKey statKey,
+            PersistentDataType<T, Z> dataType,
+            String tokenKey,
+            String loreKey,
+            String placeholder,
+            Function<Z, String> formatter
+    ) {
+        PersistentDataContainer container = meta.getPersistentDataContainer();
+
+        Z value = container.get(statKey, dataType);
+        if (value == null) {
+            return null;
+        }
+
+        // Remove the statistic
+        container.remove(statKey);
+
+        // Remove its associated token
+        NamespacedKey tokenAppliedKey = toolStats.toolStatsKeys.getTokenApplied();
+        String appliedTokens = container.get(tokenAppliedKey, PersistentDataType.STRING);
+
+        if (appliedTokens != null) {
+            List<String> newTokens = toolStats.itemChecker.removeToken(appliedTokens, tokenKey);
+
+            if (newTokens.isEmpty()) {
+                container.remove(tokenAppliedKey);
+            } else {
+                container.set(tokenAppliedKey, PersistentDataType.STRING, String.join(",", newTokens));
+            }
+        }
+
+        // Remove the corresponding lore
+        if (meta.hasLore()) {
+            Component lineToRemove = toolStats.configTools.formatLore(
+                    loreKey,
+                    placeholder,
+                    formatter.apply(value)
+            );
+
+            if (lineToRemove != null) {
+                meta.lore(removeLore(meta.lore(), lineToRemove));
+            }
+        }
+
+        return meta;
+    }
+
+    /**
+     * Validates whether an item can track a statistic.
+     * Automatically adds missing tokens for existing statistics.
+     *
+     * @param meta The item's metadata.
+     * @param statKey The statistic's namespaced key.
+     * @param tokenKey The required token.
+     * @return True if the statistic can be updated.
+     */
+    private boolean validateTokens(ItemMeta meta, NamespacedKey statKey, String tokenKey) {
+        // Tokens are disabled, allow all statistics to update.
+        if (!toolStats.config.getBoolean("tokens.enabled")) {
+            return true;
+        }
+
+        PersistentDataContainer container = meta.getPersistentDataContainer();
+
+        // The item already has the required token.
+        if (toolStats.itemChecker.checkTokens(container, tokenKey)) {
+            return true;
+        }
+
+        // Don't create new statistics without a token.
+        if (!container.has(statKey)) {
+            return false;
+        }
+
+        // The statistic already exists, so migrate its missing token.
+        NamespacedKey appliedKey = toolStats.toolStatsKeys.getTokenApplied();
+
+        String existingTokens = container.get(appliedKey, PersistentDataType.STRING);
+
+        if (existingTokens == null || existingTokens.isBlank()) {
+            container.set(appliedKey, PersistentDataType.STRING, tokenKey);
+        } else {
+            container.set(
+                    appliedKey,
+                    PersistentDataType.STRING,
+                    existingTokens + "," + tokenKey
+            );
+        }
+
+        return true;
+    }
+
+    /**
+     * Updates a statistic and its associated lore.
+     *
+     * @param meta The item's metadata.
+     * @param statKey The statistic's namespaced key.
+     * @param add The amount to add to the statistic.
+     * @param loreKey The configuration key for the statistic's lore.
+     * @param placeholder The placeholder to replace in the lore.
+     * @return The updated item metadata, or null if the lore cannot be formatted.
+     */
+    private ItemMeta updateStat(ItemMeta meta, NamespacedKey statKey, int add, String loreKey, String placeholder) {
+        PersistentDataContainer container = meta.getPersistentDataContainer();
+
+        // Read the current statistic, defaulting to zero.
+        Integer currentValue = container.get(statKey, PersistentDataType.INTEGER);
+
+        if (currentValue == null) {
+            currentValue = 0;
+        }
+
+        int newValue = currentValue + add;
+        toolStats.logger.info(String.valueOf(newValue));
+
+        // Format the old and new lore.
+        Component oldLine = toolStats.configTools.formatLore(
+                loreKey,
+                placeholder,
+                toolStats.numberFormat.formatInt(currentValue)
+        );
+
+        Component newLine = toolStats.configTools.formatLore(
+                loreKey,
+                placeholder,
+                toolStats.numberFormat.formatInt(newValue)
+        );
+
+        if (oldLine == null || newLine == null) {
+            return null;
+        }
+
+        // Update the statistic.
+        container.set(statKey, PersistentDataType.INTEGER, newValue);
+
+        // Update the lore.
+        meta.lore(updateItemLore(meta, oldLine, newLine));
+
+        return meta;
+    }
+
+    /**
+     * Updates a double statistic and its associated lore.
+     *
+     * @param meta The item's metadata.
+     * @param statKey The statistic's namespaced key.
+     * @param add The amount to add to the statistic.
+     * @param loreKey The configuration key for the statistic's lore.
+     * @param placeholder The placeholder to replace in the lore.
+     * @return The updated item metadata, or null if the lore cannot be formatted.
+     */
+    private ItemMeta updateDoubleStat(ItemMeta meta, NamespacedKey statKey, double add, String loreKey, String placeholder) {
+        PersistentDataContainer container = meta.getPersistentDataContainer();
+
+        // Read the current statistic, defaulting to zero.
+        Double currentValue = container.get(statKey, PersistentDataType.DOUBLE);
+
+        if (currentValue == null) {
+            currentValue = 0.0;
+        }
+
+        double newValue = currentValue + add;
+
+        // Format the old and new lore.
+        Component oldLine = toolStats.configTools.formatLore(
+                loreKey,
+                placeholder,
+                toolStats.numberFormat.formatDouble(currentValue)
+        );
+
+        Component newLine = toolStats.configTools.formatLore(
+                loreKey,
+                placeholder,
+                toolStats.numberFormat.formatDouble(newValue)
+        );
+
+        if (oldLine == null || newLine == null) {
+            return null;
+        }
+
+        // Update the statistic.
+        container.set(statKey, PersistentDataType.DOUBLE, newValue);
+
+        // Update the lore.
+        meta.lore(updateItemLore(meta, oldLine, newLine));
+
+        return meta;
+    }
+
+    /**
+     * Removes flight time and its associated lore, including legacy formatting.
+     *
+     * @param meta The item's metadata.
+     */
+    private void removeFlightTime(ItemMeta meta) {
+        PersistentDataContainer container = meta.getPersistentDataContainer();
+        NamespacedKey statKey = toolStats.toolStatsKeys.getFlightTime();
+
+        Long flightTime = container.get(statKey, PersistentDataType.LONG);
+
+        if (flightTime == null) {
+            return;
+        }
+
+        container.remove(statKey);
+
+        if (!meta.hasLore()) {
+            return;
+        }
+
+        // Remove legacy flight-time lore.
+        if (toolStats.config.getString("messages.flight-time-old") != null) {
+            Component oldFormat = toolStats.configTools.formatLore(
+                    "flight-time-old",
+                    "{time}",
+                    toolStats.numberFormat.formatDouble(flightTime / 1000.0)
+            );
+
+            if (oldFormat != null) {
+                meta.lore(removeLore(meta.lore(), oldFormat));
+            }
+        }
+
+        // Remove current flight-time lore.
+        Component currentFormat = toolStats.configTools.formatLoreMultiplePlaceholders(
+                "flight-time",
+                toolStats.numberFormat.formatTime(flightTime)
+        );
+
+        if (currentFormat != null) {
+            meta.lore(removeLore(meta.lore(), currentFormat));
+        }
     }
 }

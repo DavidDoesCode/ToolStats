@@ -153,7 +153,7 @@ public class ItemChecker {
             return false;
         }
 
-        return tokens.contains(targetToken);
+        return Arrays.asList(tokens.split(",")).contains(targetToken);
     }
 
     /**
