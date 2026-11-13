@@ -22,7 +22,7 @@ Here is everything it tracks:
 | Crops harvested    | Hoe                                             | Harvest a crop                             |
 | Damage done        | Axe, Bow, Crossbow, Mace, Spear, Sword, Trident | Damage a mob or player                     |
 | Damage taken       | Armor, Shield                                   | Take or block damage                       |
-| Ender Dragon kills | Axe, Bow, Crossbow, Mace, Spear, Sword, Trident | Kill the Ender Dragon                      |
+| Boss kills | Axe, Bow, Crossbow, Mace, Spear, Sword, Trident | Kill Ender Dragon, Wither, Elder Guardian, or Warden                      |
 | Fish caught        | Fishing Rod                                     | Catch a fish                               |
 | Flight time        | Elytra                                          | Fly with an elytra                         |
 | Logs stripped      | Axe                                             | Strip a log                                |
@@ -30,7 +30,6 @@ Here is everything it tracks:
 | Player kills       | Axe, Bow, Crossbow, Mace, Spear, Sword, Trident | Kill a player                              |
 | Sheep sheared      | Shears                                          | Shear a sheep                              |
 | Trident thrown     | Trident                                         | Throw a trident                            |
-| Wither kills       | Axe, Bow, Crossbow, Mace, Spear, Sword, Trident | Kill a Wither                              |
 
 | Origin  | Trigger                                    |
 | ------- | ------------------------------------------ |
