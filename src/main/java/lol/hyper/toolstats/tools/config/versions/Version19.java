@@ -67,7 +67,7 @@ public class Version19 extends ConfigVersion {
         addConfigValue("tokens.data.warden-kills.custom-model-data.type", "float");
         addConfigValue("tokens.data.warden-kills.custom-model-data.value", 1001);
 
-        addConfigValue("ignore-armorstand-dmg", false);
+        addConfigValue("ignore-armorstand-damage", false);
 
         // the mobs section should be mob, so this is a fix to rename it
         ConfigurationSection oldMobs = toolStats.config.getConfigurationSection("messages.mobs");

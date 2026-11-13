@@ -520,6 +520,6 @@ world-limit:
     - world_1
     - world_2
 
-ignore-armorstand-dmg: false
+ignore-armorstand-damage: false
 
 config-version: 19
