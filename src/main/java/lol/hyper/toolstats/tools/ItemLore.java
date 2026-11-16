@@ -145,7 +145,6 @@ public class ItemLore {
         // if it's disabled, don't update the stats
         // check to see if the item has the stats, remove them if it does
         if (!toolStats.configTools.checkConfig(clone.getType(), "blocks-mined")) {
-            toolStats.logger.info("disabled");
             return removeStat(
                     meta,
                     toolStats.toolStatsKeys.getBlocksMined(),
@@ -158,11 +157,8 @@ public class ItemLore {
 
         // check for tokens and migrate if needed
         if (!validateTokens(meta, toolStats.toolStatsKeys.getBlocksMined(), "blocks-mined")) {
-            toolStats.logger.info("not valid token");
             return null;
         }
-
-        toolStats.logger.info("updating");
 
         // update the stats to the item
         return updateStat(
@@ -1149,7 +1145,6 @@ public class ItemLore {
         }
 
         int newValue = currentValue + add;
-        toolStats.logger.info(String.valueOf(newValue));
 
         // Format the old and new lore.
         Component oldLine = toolStats.configTools.formatLore(

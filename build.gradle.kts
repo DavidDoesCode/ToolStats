@@ -20,7 +20,7 @@ dependencies {
 }
 
 group = "lol.hyper"
-version = "2.0.8"
+version = "2.0.8-fix"
 description = "ToolStats"
 java.sourceCompatibility = JavaVersion.VERSION_25
 
