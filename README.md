@@ -51,30 +51,30 @@ You can see some of the stats below as examples:
 
 | Crafted Origin | Player/Mob Kills | Fish Caught |
 |---|---|---|
-| ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image2.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image3.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image2.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image3.png) |
 
 | Sheep Sheared | Dropped By | Damage Taken |
 |---|---|---|
-| ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image4.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image5.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image6.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image4.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image5.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image6.png) |
 
 | Mob Kills | Elytra | Looted Origin |
 |---|---|---|
-| ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image7.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image8.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image9.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image7.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image8.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image9.png) |
 
 | Traded Origin | Spawned Origin | Raw NBT Data |
 |---|---|---|
-| ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image10.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image11.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image12.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image10.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image11.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image12.png) |
 
 | Crops Harvested | Flight Time | Arrows Shot |
 |---|---|---|
-| ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image13.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image14.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image15.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image13.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image14.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image15.png) |
 
 | Critical Strikes | Trident Throws | Logs Stripped |
 |---|---|---|
-| ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image16.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image17.png) | ![Image](https://cdn.wolfy.love/docs.hyper.lol/toolstats/image18.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image16.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image17.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image18.png) |
 
 ## Documentation
-Visit the [wiki](https://cdn.wolfy.love/docs.hyper.lol/toolstats/about/) for help.
+Visit the [wiki](https://docs.hyper.lol/toolstats/about/) for help.
 
 ## License
 This plugin is released under GNU General Public License v3. See [LICENSE](https://codeberg.org/hyperdefined/ToolStats/src/branch/master/LICENSE).
