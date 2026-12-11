@@ -19,12 +19,7 @@ package lol.hyper.toolstats.tools.config.versions;
 
 import lol.hyper.toolstats.ToolStats;
 
-import java.io.File;
-import java.io.IOException;
-
-public class Version16 {
-
-    private final ToolStats toolStats;
+public class Version16 extends ConfigVersion {
 
     /**
      * Used for updating from version 15 to 16.
@@ -32,46 +27,21 @@ public class Version16 {
      * @param toolStats ToolStats instance.
      */
     public Version16(ToolStats toolStats) {
-        this.toolStats = toolStats;
+        super(toolStats, 15, 16);
     }
 
     /**
-     * Perform the config update.
+     * Apply configuration changes for version 16.
      */
-    public void update() {
-        // save the old config first
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config-15.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config-15.yml!", exception);
-        }
+    @Override
+    protected void applyChanges() {
+        addConfigValue("enabled.crafted-on.shield", true);
+        addConfigValue("enabled.crafted-by.shield", true);
 
-        // we make this super verbose so that admins can see what's being added
-        toolStats.logger.info("Updating config.yml to version 16.");
-        toolStats.config.set("config-version", 16);
+        addConfigValue("enabled.traded-on.shield", true);
+        addConfigValue("enabled.traded-by.shield", true);
 
-        toolStats.logger.info("Adding enabled.crafted-on.shield to config.yml.");
-        toolStats.config.set("enabled.crafted-on.shield", true);
-        toolStats.logger.info("Adding enabled.crafted-by.shield to config.yml.");
-        toolStats.config.set("enabled.crafted-by.shield", true);
-
-        toolStats.logger.info("Adding enabled.traded-on.shield to config.yml.");
-        toolStats.config.set("enabled.traded-on.shield", true);
-        toolStats.logger.info("Adding enabled.traded-by.shield to config.yml.");
-        toolStats.config.set("enabled.traded-by.shield", true);
-
-        toolStats.logger.info("Adding enabled.looted-on.shield to config.yml.");
-        toolStats.config.set("enabled.looted-on.shield", true);
-        toolStats.logger.info("Adding enabled.looted-by.shield to config.yml.");
-        toolStats.config.set("enabled.looted-by.shield", true);
-
-        // save the config and reload it
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config.yml!", exception);
-        }
-        toolStats.loadConfig();
-        toolStats.logger.info("Config has been updated to version 16. A copy of version 6 has been saved as config-15.yml");
+        addConfigValue("enabled.looted-on.shield", true);
+        addConfigValue("enabled.looted-by.shield", true);
     }
 }

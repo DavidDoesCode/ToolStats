@@ -20,7 +20,6 @@ package lol.hyper.toolstats.events;
 import lol.hyper.toolstats.ToolStats;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
-import org.bukkit.Material;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -62,12 +61,18 @@ public class EntityDamage implements Listener {
             return;
         }
 
+        EntityType mobAttackedType = event.getEntityType();
+        if(mobAttackedType == EntityType.ARMOR_STAND) {
+            if (toolStats.config.getBoolean("ignore-armorstand-damage")) {
+                return;
+            }
+        }
+
         Entity damager = event.getDamager();
         boolean playerAttacking = damager instanceof Player;
         boolean playerBeingAttacked = mobBeingAttacked instanceof Player;
         double finalDamage = event.getFinalDamage();
         boolean modDied = mobBeingAttacked.getHealth() - finalDamage <= 0;
-        EntityType mobAttackedType = event.getEntityType();
         boolean critical = event.isCritical();
 
         if (playerBeingAttacked) {
@@ -109,11 +114,10 @@ public class EntityDamage implements Listener {
                 } else {
                     // player kills a regular mob
                     updateWeaponKills(playerAttackingInventory, "mob", mobBeingAttacked);
-                    if (mobAttackedType == EntityType.WITHER) {
-                        updateBossesKilled(playerAttackingInventory, "wither", mobBeingAttacked);
-                    }
-                    if (mobAttackedType == EntityType.ENDER_DRAGON) {
-                        updateBossesKilled(playerAttackingInventory, "enderdragon", mobBeingAttacked);
+
+                    String boss = getBossType(mobAttackedType);
+                    if (boss != null) {
+                        updateBossesKilled(playerAttackingInventory, boss, mobBeingAttacked);
                     }
                 }
             }
@@ -140,11 +144,10 @@ public class EntityDamage implements Listener {
                     } else {
                         // the trident killed a mob, update the kills
                         updateTridentKills(trident, "mob", mobBeingAttacked);
-                        if (mobAttackedType == EntityType.WITHER) {
-                            updateBossesKilled(player.getInventory(), "wither", mobBeingAttacked);
-                        }
-                        if (mobAttackedType == EntityType.ENDER_DRAGON) {
-                            updateBossesKilled(player.getInventory(), "enderdragon", mobBeingAttacked);
+
+                        String boss = getBossType(mobAttackedType);
+                        if (boss != null) {
+                            updateBossesKilled(player.getInventory(), boss, mobBeingAttacked);
                         }
                     }
                 }
@@ -174,11 +177,10 @@ public class EntityDamage implements Listener {
                     } else {
                         // player killed mob with an arrow
                         updateBowKills(shootingPlayer.getInventory(), "mob", mobBeingAttacked);
-                        if (mobAttackedType == EntityType.WITHER) {
-                            updateBossesKilledByBow(shootingPlayer.getInventory(), "wither", mobBeingAttacked);
-                        }
-                        if (mobAttackedType == EntityType.ENDER_DRAGON) {
-                            updateBossesKilledByBow(shootingPlayer.getInventory(), "enderdragon", mobBeingAttacked);
+
+                        String boss = getBossType(mobAttackedType);
+                        if (boss != null) {
+                            updateBossesKilledByBow(shootingPlayer.getInventory(), boss, mobBeingAttacked);
                         }
                     }
                 }
@@ -208,6 +210,16 @@ public class EntityDamage implements Listener {
             }
             updateArmorDamage(playerTakingDamage.getInventory(), event.getFinalDamage());
         }
+    }
+
+    public String getBossType(EntityType entity) {
+        return switch (entity) {
+            case ENDER_DRAGON -> "enderdragon";
+            case WITHER -> "wither";
+            case ELDER_GUARDIAN -> "elderguardian";
+            case WARDEN -> "warden";
+            default -> null;
+        };
     }
 
     private void updateArmorDamage(PlayerInventory playerInventory, double damage) {

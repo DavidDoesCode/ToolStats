@@ -22,6 +22,7 @@ import lol.hyper.hyperlib.bstats.HyperStats;
 import lol.hyper.hyperlib.releases.HyperUpdater;
 import lol.hyper.hyperlib.utils.TextUtils;
 import lol.hyper.toolstats.commands.CommandToolStats;
+import lol.hyper.toolstats.commands.subcommands.*;
 import lol.hyper.toolstats.events.*;
 import lol.hyper.toolstats.support.rosestacker.RoseStacker;
 import lol.hyper.toolstats.tools.*;
@@ -37,7 +38,7 @@ import java.io.File;
 
 public final class ToolStats extends JavaPlugin {
 
-    public final int CONFIG_VERSION = 18;
+    public static final int CONFIG_VERSION = 19;
     public final ComponentLogger logger = this.getComponentLogger();
     public final File configFile = new File(this.getDataFolder(), "config.yml");
     public boolean tokens = false;
@@ -76,6 +77,13 @@ public final class ToolStats extends JavaPlugin {
     public InventoryClose inventoryClose;
     public PlayerDrop playerDrop;
     public RoseStacker roseStacker = null;
+
+    // subcommands
+    public FixItemLoreCommand fixItemLoreCommand;
+    public AddStatCommand addStatCommand;
+    public EditCommand editCommand;
+    public RemoveCommand removeCommand;
+    public GiveTokenCommand giveTokenCommand;
 
     @Override
     public void onEnable() {
@@ -134,6 +142,11 @@ public final class ToolStats extends JavaPlugin {
             logger.info("RoseStacker has been detected, adding support!");
             roseStacker = new RoseStacker(this);
         }
+        fixItemLoreCommand = new FixItemLoreCommand(this);
+        addStatCommand = new AddStatCommand(this);
+        editCommand = new EditCommand(this);
+        removeCommand = new RemoveCommand(this);
+        giveTokenCommand = new GiveTokenCommand(this);
 
         Bukkit.getServer().getPluginManager().registerEvents(blockBreak, this);
         Bukkit.getServer().getPluginManager().registerEvents(chunkPopulate, this);
@@ -169,10 +182,20 @@ public final class ToolStats extends JavaPlugin {
 
     public void loadConfig() {
         config = YamlConfiguration.loadConfiguration(configFile);
-        if (config.getInt("config-version") != CONFIG_VERSION) {
-            logger.warn("Your config file is outdated! We will try to update it, but you should regenerate it!");
+
+        int version = config.getInt("config-version");
+        if (version < CONFIG_VERSION) {
+            logger.warn("Your config file is outdated! Attempting to update it.");
+
             ConfigUpdater configUpdater = new ConfigUpdater(this);
-            configUpdater.updateConfig();
+            if (!configUpdater.updateConfig()) {
+                logger.error("Unable to update config.yml! Please check the errors above.");
+                return;
+            }
+        } else if (version > CONFIG_VERSION) {
+            logger.error("Your config.yml is from a newer version of ToolStats!");
+            logger.error("Current config version: {}. Supported version: {}.", version, CONFIG_VERSION);
+            return;
         }
 
         if (config.getBoolean("tokens.enabled")) {

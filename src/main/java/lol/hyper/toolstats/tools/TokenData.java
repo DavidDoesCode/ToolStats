@@ -138,6 +138,20 @@ public class TokenData {
         enderDragonKillsRecipe.setIngredient('P', Material.PAPER);
         enderDragonKillsRecipe.setIngredient('E', Material.ENDER_PEARL);
         recipes.add(enderDragonKillsRecipe);
+        
+        NamespacedKey elderGuardianKillsKey = new NamespacedKey(toolStats, "elderguardian-kills-token");
+        ShapedRecipe elderGuardianKillsRecipe = new ShapedRecipe(elderGuardianKillsKey, createToken("elderguardian-kills"));
+        enderDragonKillsRecipe.shape(" P ", "PEP", " P ");
+        enderDragonKillsRecipe.setIngredient('P', Material.PAPER);
+        enderDragonKillsRecipe.setIngredient('E', Material.PRISMARINE_SHARD);
+        recipes.add(elderGuardianKillsRecipe);
+        
+        NamespacedKey wardenKillsKey = new NamespacedKey(toolStats, "warden-kills-token");
+        ShapedRecipe wardenKillsRecipe = new ShapedRecipe(wardenKillsKey, createToken("warden-kills"));
+        enderDragonKillsRecipe.shape(" P ", "PEP", " P ");
+        enderDragonKillsRecipe.setIngredient('P', Material.PAPER);
+        enderDragonKillsRecipe.setIngredient('E', Material.ECHO_SHARD);
+        recipes.add(wardenKillsRecipe);
 
         NamespacedKey criticalStrikesKey = new NamespacedKey(toolStats, "critical-strikes-token");
         ShapedRecipe criticalStrikesRecipe = new ShapedRecipe(criticalStrikesKey, createToken("critical-strikes"));
@@ -174,6 +188,8 @@ public class TokenData {
         tokenTypes.add("remove");
         tokenTypes.add("wither-kills");
         tokenTypes.add("enderdragon-kills");
+        tokenTypes.add("elderguardian-kills");
+        tokenTypes.add("warden-kills");
         tokenTypes.add("critical-strikes");
         tokenTypes.add("trident-throws");
         tokenTypes.add("logs-stripped");

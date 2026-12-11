@@ -200,6 +200,34 @@ tokens:
       item-model:
         enabled: false
         value: "minecraft:paper"
+    elderguardian-kills:
+      title: "&7ToolStats: &8Elder Guardian Kills Token"
+      lore:
+        - "&8Combine with a melee or ranged weapon in an anvil to track Elder Guardian kills."
+        - "&8Uses &7{levels} &8level."
+      levels: 1
+      material: PAPER
+      custom-model-data:
+        enabled: false
+        type: float
+        value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
+    warden-kills:
+      title: "&7ToolStats: &8Warden Kills Token"
+      lore:
+        - "&8Combine with a melee or ranged weapon in an anvil to track Warden kills."
+        - "&8Uses &7{levels} &8level."
+      levels: 1
+      material: PAPER
+      custom-model-data:
+        enabled: false
+        type: float
+        value: 1001
+      item-model:
+        enabled: false
+        value: "minecraft:paper"
     critical-strikes:
       title: "&7ToolStats: &8Critical Strikes Token"
       lore:
@@ -400,6 +428,8 @@ enabled:
   bosses-killed:
     wither: true
     enderdragon: true
+    elderguardian: true
+    warden: true
   fish-caught: true
   sheep-sheared: true
   armor-damage: true
@@ -438,6 +468,8 @@ messages:
   bosses-killed:
     wither: "&7Withers killed: &8{kills}"
     enderdragon: "&7Ender Dragons killed: &8{kills}"
+    elderguardian: "&7Elder Guardians killed: &8{kills}"
+    warden: "&7Wardens killed: &8{kills}"
   blocks-mined: "&7Blocks mined: &8{blocks}"
   crops-harvested: "&7Crops harvested: &8{crops}"
   sheep-sheared: "&7Sheep sheared: &8{sheep}"
@@ -451,7 +483,7 @@ messages:
   trident-throws: "&7Times thrown: &8{times}"
   logs-stripped: "&7Logs stripped: &8{logs}"
   # Set display name for mobs. See: https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/entity/EntityType.html
-  mobs:
+  mob:
     ZOMBIE: "Zombie"
 
 # Change the default formatting for dates.
@@ -488,4 +520,6 @@ world-limit:
     - world_1
     - world_2
 
-config-version: 18
+ignore-armorstand-damage: false
+
+config-version: 19

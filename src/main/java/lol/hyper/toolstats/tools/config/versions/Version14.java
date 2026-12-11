@@ -19,12 +19,7 @@ package lol.hyper.toolstats.tools.config.versions;
 
 import lol.hyper.toolstats.ToolStats;
 
-import java.io.File;
-import java.io.IOException;
-
-public class Version14 {
-
-    private final ToolStats toolStats;
+public class Version14 extends ConfigVersion {
 
     /**
      * Used for updating from version 13 to 14.
@@ -32,57 +27,23 @@ public class Version14 {
      * @param toolStats ToolStats instance.
      */
     public Version14(ToolStats toolStats) {
-        this.toolStats = toolStats;
+        super(toolStats, 13, 14);
     }
 
     /**
-     * Perform the config update.
+     * Apply configuration changes for version 14.
      */
-    public void update() {
-        // save the old config first
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config-13.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config-13.yml!", exception);
-        }
-
-        toolStats.logger.info("Updating config.yml to version 14.");
-        toolStats.config.set("config-version", 14);
-
+    @Override
+    protected void applyChanges() {
         // add spear to sections to be a toggle
-        toolStats.config.set("enabled.crafted-by.spear", true);
-        toolStats.logger.info("Adding enabled.crafted-by.spear");
-
-        toolStats.config.set("enabled.crafted-on.spear", true);
-        toolStats.logger.info("Adding enabled.crafted-on.spear");
-
-        toolStats.config.set("enabled.looted-by.spear", true);
-        toolStats.logger.info("Adding enabled.looted-by.spear");
-
-        toolStats.config.set("enabled.looted-on.spear", true);
-        toolStats.logger.info("Adding enabled.looted-on.spear");
-
-        toolStats.config.set("enabled.damage-done.spear", true);
-        toolStats.logger.info("Adding enabled.damage-done.spear");
-
-        toolStats.config.set("enabled.player-kills.spear", true);
-        toolStats.logger.info("Adding enabled.player-kills.spear");
-
-        toolStats.config.set("enabled.mob-kills.spear", true);
-        toolStats.logger.info("Adding enabled.mob-kills.spear");
-
-        toolStats.config.set("enabled.spawned-in-by.spear", true);
-        toolStats.logger.info("Adding enabled.spawned-in-by.spear");
-
-        toolStats.config.set("enabled.spawned-in-on.spear", true);
-        toolStats.logger.info("Adding enabled.spawned-in-on.spear");
-
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config.yml!", exception);
-        }
-        toolStats.loadConfig();
-        toolStats.logger.info("Config has been updated to version 14. A copy of version 13 has been saved as config-13.yml");
+        addConfigValue("enabled.crafted-by.spear", true);
+        addConfigValue("enabled.crafted-on.spear", true);
+        addConfigValue("enabled.looted-by.spear", true);
+        addConfigValue("enabled.looted-on.spear", true);
+        addConfigValue("enabled.damage-done.spear", true);
+        addConfigValue("enabled.player-kills.spear", true);
+        addConfigValue("enabled.mob-kills.spear", true);
+        addConfigValue("enabled.spawned-in-by.spear", true);
+        addConfigValue("enabled.spawned-in-on.spear", true);
     }
 }

@@ -14,13 +14,13 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.2.build.+")
-    compileOnly("dev.rosewood:rosestacker:1.5.41")
-    compileOnly("org.codeberg.hyperdefined:hyperlib:1.0.16:all")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.+")
+    compileOnly("dev.rosewood:rosestacker:1.5.42")
+    compileOnly("org.codeberg.hyperdefined:hyperlib:1.0.17:all")
 }
 
 group = "lol.hyper"
-version = "2.0.7"
+version = "2.0.8-fix"
 description = "ToolStats"
 java.sourceCompatibility = JavaVersion.VERSION_25
 

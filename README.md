@@ -22,7 +22,7 @@ Here is everything it tracks:
 | Crops harvested    | Hoe                                             | Harvest a crop                             |
 | Damage done        | Axe, Bow, Crossbow, Mace, Spear, Sword, Trident | Damage a mob or player                     |
 | Damage taken       | Armor, Shield                                   | Take or block damage                       |
-| Ender Dragon kills | Axe, Bow, Crossbow, Mace, Spear, Sword, Trident | Kill the Ender Dragon                      |
+| Boss kills | Axe, Bow, Crossbow, Mace, Spear, Sword, Trident | Kill Ender Dragon, Wither, Elder Guardian, or Warden                      |
 | Fish caught        | Fishing Rod                                     | Catch a fish                               |
 | Flight time        | Elytra                                          | Fly with an elytra                         |
 | Logs stripped      | Axe                                             | Strip a log                                |
@@ -30,7 +30,6 @@ Here is everything it tracks:
 | Player kills       | Axe, Bow, Crossbow, Mace, Spear, Sword, Trident | Kill a player                              |
 | Sheep sheared      | Shears                                          | Shear a sheep                              |
 | Trident thrown     | Trident                                         | Throw a trident                            |
-| Wither kills       | Axe, Bow, Crossbow, Mace, Spear, Sword, Trident | Kill a Wither                              |
 
 | Origin  | Trigger                                    |
 | ------- | ------------------------------------------ |
@@ -52,30 +51,30 @@ You can see some of the stats below as examples:
 
 | Crafted Origin | Player/Mob Kills | Fish Caught |
 |---|---|---|
-| ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image2.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image3.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image2.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image3.png) |
 
 | Sheep Sheared | Dropped By | Damage Taken |
 |---|---|---|
-| ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image4.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image5.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image6.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image4.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image5.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image6.png) |
 
 | Mob Kills | Elytra | Looted Origin |
 |---|---|---|
-| ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image7.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image8.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image9.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image7.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image8.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image9.png) |
 
 | Traded Origin | Spawned Origin | Raw NBT Data |
 |---|---|---|
-| ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image10.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image11.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image12.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image10.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image11.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image12.png) |
 
 | Crops Harvested | Flight Time | Arrows Shot |
 |---|---|---|
-| ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image13.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image14.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image15.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image13.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image14.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image15.png) |
 
 | Critical Strikes | Trident Throws | Logs Stripped |
 |---|---|---|
-| ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image16.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image17.png) | ![Image](https://docs.hyper.lol/plugins/toolstats/assets/image18.png) |
+| ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image16.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image17.png) | ![Image](https://cdn.hyper.lol/docs.hyper.lol/toolstats/image18.png) |
 
 ## Documentation
-Visit the [wiki](https://docs.hyper.lol/plugins/toolstats/about/) for help.
+Visit the [wiki](https://docs.hyper.lol/toolstats/about/) for help.
 
 ## License
 This plugin is released under GNU General Public License v3. See [LICENSE](https://codeberg.org/hyperdefined/ToolStats/src/branch/master/LICENSE).

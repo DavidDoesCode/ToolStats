@@ -19,14 +19,9 @@ package lol.hyper.toolstats.tools.config.versions;
 
 import lol.hyper.toolstats.ToolStats;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
-public class Version8 {
-
-    private final ToolStats toolStats;
+public class Version8 extends ConfigVersion {
 
     /**
      * Used for updating from version 7 to 8.
@@ -34,52 +29,22 @@ public class Version8 {
      * @param toolStats ToolStats instance.
      */
     public Version8(ToolStats toolStats) {
-        this.toolStats = toolStats;
+        super(toolStats, 7, 8);
     }
 
     /**
-     * Perform the config update.
+     * Apply configuration changes for version 8.
      */
-    public void update() {
-        // save the old config first
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config-7.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config-7.yml!", exception);
-        }
+    @Override
+    protected void applyChanges() {
+        addConfigValue("messages.mob.ZOMBIE", "Zombie");
+        addConfigValue("enabled.created-by.mace", true);
+        addConfigValue("enabled.created-date.mace", true);
+        addConfigValue("enabled.player-kills.mace", true);
+        addConfigValue("enabled.mob-kills.mace", true);
+        addConfigValue("enabled.spawned-in-by.mace", true);
+        addConfigValue("enabled.spawned-in-on.mace", true);
 
-        // we make this super verbose so that admins can see what's being added
-        toolStats.logger.info("Updating config.yml to version 8.");
-        toolStats.config.set("config-version", 8);
-
-        // Add example to setting mob names
-        toolStats.logger.info("Adding example for messages.mob.ZOMBIE");
-        toolStats.config.set("messages.mob.ZOMBIE", "Zombie");
-
-        // Add mace to enabled sections
-        toolStats.logger.info("Adding entry for enabled.created-by.mace");
-        toolStats.config.set("enabled.created-by.mace", true);
-
-        toolStats.logger.info("Adding entry for enabled.created-date.mace");
-        toolStats.config.set("enabled.created-date.mace", true);
-
-        toolStats.logger.info("Adding entry for enabled.player-kills.mace");
-        toolStats.config.set("enabled.player-kills.mace", true);
-
-        toolStats.logger.info("Adding entry for enabled.mob-kills.mace");
-        toolStats.config.set("enabled.mob-kills.mace", true);
-
-        List<String> mobComments = new ArrayList<>();
-        mobComments.add("Set display name for mobs. See: https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/entity/EntityType.html");
-        toolStats.config.setComments("messages.mob", mobComments);
-
-        // save the config and reload it
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config.yml!", exception);
-        }
-        toolStats.loadConfig();
-        toolStats.logger.info("Config has been updated to version 8. A copy of version 7 has been saved as config-7.yml");
+        toolStats.config.setComments("messages.mob", List.of("Set display name for mobs. See: https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/entity/EntityType.html"));
     }
 }

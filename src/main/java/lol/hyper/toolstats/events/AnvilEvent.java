@@ -55,10 +55,13 @@ public class AnvilEvent implements Listener {
             return;
         }
 
-        Material firstSlotMaterial = firstSlot.getType();
-
         // make sure the first item is a valid item
-        if (!toolStats.itemChecker.isValidItem(firstSlotMaterial)) {
+        if (!toolStats.itemChecker.isValidItem(firstSlot.getType())) {
+            return;
+        }
+
+        ItemMeta tokenMeta = secondSlot.getItemMeta();
+        if (tokenMeta == null) {
             return;
         }
 
@@ -71,12 +74,8 @@ public class AnvilEvent implements Listener {
 
         // get the type from the token
         String tokenType = secondSlotContainer.get(toolStats.toolStatsKeys.getTokenType(), PersistentDataType.STRING);
-        if (tokenType == null) {
-            return;
-        }
-
         // don't let the player use more than one
-        if (secondSlot.getAmount() > 1) {
+        if (tokenType == null || secondSlot.getAmount() != 1) {
             return;
         }
 
@@ -89,296 +88,139 @@ public class AnvilEvent implements Listener {
         }
 
         if (tokenType.equalsIgnoreCase("remove")) {
-            ItemStack removedStats = toolStats.itemLore.removeAll(clone, false);
-            event.setResult(removedStats);
+            event.setResult(toolStats.itemLore.removeAll(clone, false));
             event.getView().setRepairCost(toolStats.itemChecker.getCost("remove"));
             return;
         }
 
-        // if the item is a mining tool
-        if (toolStats.itemChecker.isMineTool(firstSlotMaterial)) {
-            if (firstSlotMaterial.toString().toLowerCase(Locale.ROOT).contains("hoe")) {
-                // the item is a hoe
-                if (tokenType.equalsIgnoreCase("blocks-mined")) {
-                    addToken(event, tokenType, "blocks-mined", clone);
-                }
-                if (tokenType.equalsIgnoreCase("crops-mined")) {
-                    addToken(event, tokenType, "crops-mined", clone);
-                }
-            } else {
-                // since shears will fall under here, check if the token is for sheep sheared
-                if (firstSlotMaterial == Material.SHEARS && tokenType.equals("sheep-sheared")) {
-                    addToken(event, tokenType, "sheep-sheared", clone);
-                    return;
-                }
-                addToken(event, tokenType, "blocks-mined", clone);
-            }
-            // axes are a mining tool, so double check them here for player/mob kills
-            if (firstSlotMaterial.toString().toLowerCase(Locale.ROOT).contains("_axe")) {
-                if (tokenType.equalsIgnoreCase("player-kills")) {
-                    addToken(event, tokenType, "player-kills", clone);
-                    return;
-                }
-                if (tokenType.equalsIgnoreCase("mob-kills")) {
-                    addToken(event, tokenType, "mob-kills", clone);
-                    return;
-                }
-                if (tokenType.equalsIgnoreCase("damage-done")) {
-                    addToken(event, tokenType, "damage-done", clone);
-                    return;
-                }
-                if (tokenType.equalsIgnoreCase("wither-kills")) {
-                    addToken(event, tokenType, "wither-kills", clone);
-                    return;
-                }
-                if (tokenType.equalsIgnoreCase("enderdragon-kills")) {
-                    addToken(event, tokenType, "enderdragon-kills", clone);
-                    return;
-                }
-                if (tokenType.equalsIgnoreCase("critical-strikes")) {
-                    addToken(event, tokenType, "critical-strikes", clone);
-                    return;
-                }
-                if (tokenType.equalsIgnoreCase("logs-stripped")) {
-                    addToken(event, tokenType, "logs-stripped", clone);
-                    return;
-                }
-            }
+        tokenType = tokenType.toLowerCase(Locale.ROOT);
+
+        if (!canApplyToken(clone, tokenType)) {
+            event.setResult(null);
             return;
         }
-        if (toolStats.itemChecker.canGlide(clone)) {
-            addToken(event, tokenType, "flight-time", clone);
-            return;
-        }
-        if (toolStats.itemChecker.isArmor(firstSlotMaterial)) {
-            addToken(event, tokenType, "damage-taken", clone);
-            return;
-        }
-        if (toolStats.itemChecker.isMeleeWeapon(firstSlotMaterial)) {
-            if (tokenType.equalsIgnoreCase("player-kills")) {
-                addToken(event, tokenType, "player-kills", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("mob-kills")) {
-                addToken(event, tokenType, "mob-kills", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("damage-done")) {
-                addToken(event, tokenType, "damage-done", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("wither-kills")) {
-                addToken(event, tokenType, "wither-kills", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("enderdragon-kills")) {
-                addToken(event, tokenType, "enderdragon-kills", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("critical-strikes")) {
-                addToken(event, tokenType, "critical-strikes", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("trident-throws")) {
-                addToken(event, tokenType, "trident-throws", clone);
-                return;
-            }
-            return;
-        }
-        if (firstSlotMaterial == Material.BOW || firstSlotMaterial == Material.CROSSBOW) {
-            if (tokenType.equalsIgnoreCase("player-kills")) {
-                addToken(event, tokenType, "player-kills", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("mob-kills")) {
-                addToken(event, tokenType, "mob-kills", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("arrows-shot")) {
-                addToken(event, tokenType, "arrows-shot", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("damage-done")) {
-                addToken(event, tokenType, "damage-done", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("wither-kills")) {
-                addToken(event, tokenType, "wither-kills", clone);
-                return;
-            }
-            if (tokenType.equalsIgnoreCase("enderdragon-kills")) {
-                addToken(event, tokenType, "enderdragon-kills", clone);
-                return;
-            }
-            return;
-        }
-        if (firstSlotMaterial == Material.FISHING_ROD) {
-            addToken(event, tokenType, "fish-caught", clone);
-        }
+
+        addToken(event, tokenType, clone);
+    }
+
+    private boolean canApplyToken(ItemStack item, String token) {
+        Material material = item.getType();
+        String materialName = material.name();
+
+        boolean isHoe = materialName.endsWith("_HOE");
+        boolean isAxe = materialName.endsWith("_AXE");
+        boolean isShears = material == Material.SHEARS;
+        boolean isBow = material == Material.BOW || material == Material.CROSSBOW;
+
+        boolean isMiningTool = toolStats.itemChecker.isMineTool(material);
+        boolean isMeleeWeapon = toolStats.itemChecker.isMeleeWeapon(material);
+
+        boolean isWeapon = isMeleeWeapon || isAxe;
+        boolean isRangedWeapon = isBow;
+
+        return switch (token) {
+            case "blocks-mined" -> isMiningTool;
+            case "crops-mined" -> isMiningTool && isHoe;
+            case "sheep-sheared" -> isShears;
+
+            case "player-kills", "mob-kills", "damage-done",
+                 "wither-kills", "enderdragon-kills",
+                 "elderguardian-kills", "warden-kills" ->
+                    isWeapon || isRangedWeapon;
+
+            case "critical-strikes" -> isWeapon;
+            case "logs-stripped" -> isAxe;
+
+            case "arrows-shot" -> isBow;
+            case "trident-throws" -> material == Material.TRIDENT;
+
+            case "flight-time" -> toolStats.itemChecker.canGlide(item);
+            case "damage-taken" -> toolStats.itemChecker.isArmor(material);
+            case "fish-caught" -> material == Material.FISHING_ROD;
+
+            default -> false;
+        };
     }
 
     /**
      * Add token to an item.
      *
-     * @param event         The anvil event.
-     * @param attemptToken  The token in the 2nd slot of the anvil. The one the player wants to add.
-     * @param targetToken   The token we are checking for. This should match the tool.
-     * @param firstSlotItem The item in the first slot.
+     * @param event  The anvil event.
+     * @param token  The token in the 2nd slot of the anvil. The one the player wants to add.
+     * @param item  The item we are adding the token to.
      */
-    private void addToken(PrepareAnvilEvent event, String attemptToken, String targetToken, ItemStack firstSlotItem) {
-        // make sure the token we are using is for this tool
-        if (!attemptToken.equalsIgnoreCase(targetToken)) {
+    private void addToken(PrepareAnvilEvent event, String token, ItemStack item) {
+        if (toolStats.itemChecker.checkTokens(
+                item.getItemMeta().getPersistentDataContainer(), token)) {
             event.setResult(null);
             return;
         }
 
-        // if the item already has the token, ignore
-        if (toolStats.itemChecker.checkTokens(firstSlotItem.getItemMeta().getPersistentDataContainer(), targetToken)) {
+        ItemStack newItem = toolStats.itemChecker.addToken(item, token);
+
+        ItemMeta meta = switch (token) {
+            case "crops-mined" -> toolStats.config.getBoolean("enabled.crops-harvested")
+                    ? toolStats.itemLore.updateCropsMined(newItem, 0) : null;
+
+            case "blocks-mined" -> toolStats.configTools.checkConfig(newItem.getType(), "blocks-mined")
+                    ? toolStats.itemLore.updateBlocksMined(newItem, 0) : null;
+
+            case "damage-taken" -> toolStats.config.getBoolean("enabled.armor-damage")
+                    ? toolStats.itemLore.updateArmorDamage(newItem, 0.0, false) : null;
+
+            case "damage-done" -> toolStats.configTools.checkConfig(newItem.getType(), "damage-done")
+                    ? toolStats.itemLore.updateWeaponDamage(newItem, 0.0, false) : null;
+
+            case "mob-kills" -> toolStats.configTools.checkConfig(newItem.getType(), "mob-kills")
+                    ? toolStats.itemLore.updateMobKills(newItem, 0) : null;
+
+            case "player-kills" -> toolStats.configTools.checkConfig(newItem.getType(), "player-kills")
+                    ? toolStats.itemLore.updatePlayerKills(newItem, 0) : null;
+
+            case "arrows-shot" -> toolStats.config.getBoolean("enabled.arrows-shot")
+                    ? toolStats.itemLore.updateArrowsShot(newItem, 0) : null;
+
+            case "sheep-sheared" -> toolStats.config.getBoolean("enabled.sheep-sheared")
+                    ? toolStats.itemLore.updateSheepSheared(newItem, 0) : null;
+
+            case "flight-time" -> toolStats.config.getBoolean("enabled.flight-time")
+                    ? toolStats.itemLore.updateFlightTime(newItem, 0) : null;
+
+            case "fish-caught" -> toolStats.config.getBoolean("enabled.fish-caught")
+                    ? toolStats.itemLore.updateFishCaught(newItem, 0) : null;
+
+            case "wither-kills" -> toolStats.config.getBoolean("enabled.bosses-killed.wither")
+                    ? toolStats.itemLore.updateBossesKilled(newItem, 0, "wither") : null;
+
+            case "enderdragon-kills" -> toolStats.config.getBoolean("enabled.bosses-killed.enderdragon")
+                    ? toolStats.itemLore.updateBossesKilled(newItem, 0, "enderdragon") : null;
+
+            case "elderguardian-kills" -> toolStats.config.getBoolean("enabled.bosses-killed.elderguardian")
+                    ? toolStats.itemLore.updateBossesKilled(newItem, 0, "elderguardian") : null;
+
+            case "warden-kills" -> toolStats.config.getBoolean("enabled.bosses-killed.warden")
+                    ? toolStats.itemLore.updateBossesKilled(newItem, 0, "warden") : null;
+
+            case "critical-strikes" -> toolStats.config.getBoolean("enabled.critical-strikes")
+                    ? toolStats.itemLore.updateCriticalStrikes(newItem, 0) : null;
+
+            case "trident-throws" -> toolStats.config.getBoolean("enabled.trident-throws")
+                    ? toolStats.itemLore.updateTridentThrows(newItem, 0) : null;
+
+            case "logs-stripped" -> toolStats.config.getBoolean("enabled.logs-stripped")
+                    ? toolStats.itemLore.updateLogsStripped(newItem, 0) : null;
+
+            default -> null;
+        };
+
+        if (meta == null) {
             event.setResult(null);
             return;
         }
 
-        // apply the token and set the result
-        ItemStack newItem = toolStats.itemChecker.addToken(firstSlotItem, targetToken);
-        switch (targetToken) {
-            case "crops-mined": {
-                if (toolStats.config.getBoolean("enabled.crops-harvested")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateCropsMined(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "blocks-mined": {
-                if (toolStats.configTools.checkConfig(newItem.getType(), "blocks-mined")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateBlocksMined(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "damage-taken": {
-                if (toolStats.config.getBoolean("enabled.armor-damage")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateArmorDamage(newItem, 0.0, false));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "damage-done": {
-                if (toolStats.configTools.checkConfig(newItem.getType(), "damage-done")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateWeaponDamage(newItem, 0.0, false));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "mob-kills": {
-                if (toolStats.configTools.checkConfig(newItem.getType(), "mob-kills")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateMobKills(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "player-kills": {
-                if (toolStats.configTools.checkConfig(newItem.getType(), "player-kills")) {
-                    newItem.setItemMeta(toolStats.itemLore.updatePlayerKills(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "arrows-shot": {
-                if (toolStats.config.getBoolean("enabled.arrows-shot")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateArrowsShot(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "sheep-sheared": {
-                if (toolStats.config.getBoolean("enabled.sheep-sheared")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateSheepSheared(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "flight-time": {
-                if (toolStats.config.getBoolean("enabled.flight-time")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateFlightTime(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "fish-caught": {
-                if (toolStats.config.getBoolean("enabled.fish-caught")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateFishCaught(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "wither-kills": {
-                if (toolStats.config.getBoolean("enabled.bosses-killed.wither")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateBossesKilled(newItem, 0, "wither"));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "enderdragon-kills": {
-                if (toolStats.config.getBoolean("enabled.bosses-killed.enderdragon")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateBossesKilled(newItem, 0, "enderdragon"));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "critical-strikes": {
-                if (toolStats.config.getBoolean("enabled.critical-strikes")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateCriticalStrikes(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "trident-throws": {
-                if (toolStats.config.getBoolean("enabled.trident-throws")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateTridentThrows(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-            case "logs-stripped": {
-                if (toolStats.config.getBoolean("enabled.logs-stripped")) {
-                    newItem.setItemMeta(toolStats.itemLore.updateLogsStripped(newItem, 0));
-                } else {
-                    event.setResult(null);
-                    return;
-                }
-                break;
-            }
-        }
+        newItem.setItemMeta(meta);
         event.setResult(newItem);
-        event.getView().setRepairCost(toolStats.itemChecker.getCost(targetToken));
+        event.getView().setRepairCost(toolStats.itemChecker.getCost(token));
     }
 
     /**
@@ -458,7 +300,7 @@ public class AnvilEvent implements Listener {
             if (damageDone == null) {
                 return;
             }
-            meta = toolStats.itemLore.updateArmorDamage(finalItem, -damageDone, true);
+            meta = toolStats.itemLore.updateWeaponDamage(finalItem, -damageDone, true);
             finalItem.setItemMeta(meta);
         }
         if (container.has(toolStats.toolStatsKeys.getArrowsShot())) {
@@ -491,6 +333,22 @@ public class AnvilEvent implements Listener {
                 return;
             }
             meta = toolStats.itemLore.updateBossesKilled(finalItem, -enderDragonKills, "enderdragon");
+            finalItem.setItemMeta(meta);
+        }
+        if (container.has(toolStats.toolStatsKeys.getElderGuardianKills())) {
+            Integer elderWardenKills = container.get(toolStats.toolStatsKeys.getElderGuardianKills(), PersistentDataType.INTEGER);
+            if (elderWardenKills == null) {
+                return;
+            }
+            meta = toolStats.itemLore.updateBossesKilled(finalItem, -elderWardenKills, "elderguardian");
+            finalItem.setItemMeta(meta);
+        }
+        if (container.has(toolStats.toolStatsKeys.getWardenKills())) {
+            Integer wardenKills = container.get(toolStats.toolStatsKeys.getWardenKills(), PersistentDataType.INTEGER);
+            if (wardenKills == null) {
+                return;
+            }
+            meta = toolStats.itemLore.updateBossesKilled(finalItem, -wardenKills, "warden");
             finalItem.setItemMeta(meta);
         }
         if (container.has(toolStats.toolStatsKeys.getCriticalStrikes())) {

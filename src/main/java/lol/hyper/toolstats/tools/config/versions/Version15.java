@@ -18,15 +18,13 @@
 package lol.hyper.toolstats.tools.config.versions;
 
 import lol.hyper.toolstats.ToolStats;
+import org.bukkit.configuration.ConfigurationSection;
 
-import java.io.File;
-import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public class Version15 {
-
-    private final ToolStats toolStats;
+public class Version15 extends ConfigVersion {
 
     /**
      * Used for updating from version 14 to 15.
@@ -34,113 +32,118 @@ public class Version15 {
      * @param toolStats ToolStats instance.
      */
     public Version15(ToolStats toolStats) {
-        this.toolStats = toolStats;
+        super(toolStats, 14, 15);
     }
 
     /**
-     * Perform the config update.
+     * Apply configuration changes for version 15.
      */
-    public void update() {
-        // save the old config first
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config-14.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config-14.yml!", exception);
-        }
-
-        toolStats.logger.info("Updating config.yml to version 15.");
-        toolStats.config.set("config-version", 15);
-
+    @Override
+    protected void applyChanges() {
         // wither kills token
-        toolStats.logger.info("Adding new token to config: wither-kills");
-        toolStats.config.set("tokens.data.wither-kills.title", "&7ToolStats: &8Wither Kills Token");
-        toolStats.config.set("tokens.data.wither-kills.lore", List.of(
+        addConfigValue("tokens.data.wither-kills.title", "&7ToolStats: &8Wither Kills Token");
+        addConfigValue("tokens.data.wither-kills.lore", List.of(
                 "&8Combine with a melee or ranged weapon in an anvil to track wither kills.",
                 "&8Uses &7{levels} &8level."
         ));
-        toolStats.config.set("tokens.data.wither-kills.levels", 1);
-        toolStats.config.set("tokens.data.wither-kills.material", "PAPER");
+        addConfigValue("tokens.data.wither-kills.levels", 1);
+        addConfigValue("tokens.data.wither-kills.material", "PAPER");
 
-        toolStats.config.set("tokens.data.wither-kills.custom-model-data.enabled", false);
-        toolStats.config.set("tokens.data.wither-kills.custom-model-data.type", "float");
-        toolStats.config.set("tokens.data.wither-kills.custom-model-data.value", 1001);
+        addConfigValue("tokens.data.wither-kills.custom-model-data.enabled", false);
+        addConfigValue("tokens.data.wither-kills.custom-model-data.type", "float");
+        addConfigValue("tokens.data.wither-kills.custom-model-data.value", 1001);
 
         // ender dragon kills token
-        toolStats.logger.info("Adding new token to config: enderdragon-kills");
-        toolStats.config.set("tokens.data.enderdragon-kills.title", "&7ToolStats: &8Ender Dragon Kills Token");
-        toolStats.config.set("tokens.data.enderdragon-kills.lore", List.of(
+        addConfigValue("tokens.data.enderdragon-kills.title", "&7ToolStats: &8Ender Dragon Kills Token");
+        addConfigValue("tokens.data.enderdragon-kills.lore", List.of(
                 "&8Combine with a melee or ranged weapon in an anvil to track Ender Dragon kills.",
                 "&8Uses &7{levels} &8level."
         ));
-        toolStats.config.set("tokens.data.enderdragon-kills.levels", 1);
-        toolStats.config.set("tokens.data.enderdragon-kills.material", "PAPER");
+        addConfigValue("tokens.data.enderdragon-kills.levels", 1);
+        addConfigValue("tokens.data.enderdragon-kills.material", "PAPER");
 
-        toolStats.config.set("tokens.data.enderdragon-kills.custom-model-data.enabled", false);
-        toolStats.config.set("tokens.data.enderdragon-kills.custom-model-data.type", "float");
-        toolStats.config.set("tokens.data.enderdragon-kills.custom-model-data.value", 1001);
-
+        addConfigValue("tokens.data.enderdragon-kills.custom-model-data.enabled", false);
+        addConfigValue("tokens.data.enderdragon-kills.custom-model-data.type", "float");
+        addConfigValue("tokens.data.enderdragon-kills.custom-model-data.value", 1001);
+        
         // critical strikes token
-        toolStats.logger.info("Adding new token to config: critical-strikes");
-        toolStats.config.set("tokens.data.critical-strikes.title", "&7ToolStats: &8Critical Strikes Token");
-        toolStats.config.set("tokens.data.critical-strikes.lore", List.of(
+        addConfigValue("tokens.data.critical-strikes.title", "&7ToolStats: &8Critical Strikes Token");
+        addConfigValue("tokens.data.critical-strikes.lore", List.of(
                 "&8Combine with a melee or ranged weapon in an anvil to track critical strikes.",
                 "&8Uses &7{levels} &8level."
         ));
-        toolStats.config.set("tokens.data.critical-strikes.levels", 1);
-        toolStats.config.set("tokens.data.critical-strikes.material", "PAPER");
+        addConfigValue("tokens.data.critical-strikes.levels", 1);
+        addConfigValue("tokens.data.critical-strikes.material", "PAPER");
 
-        toolStats.config.set("tokens.data.critical-strikes.custom-model-data.enabled", false);
-        toolStats.config.set("tokens.data.critical-strikes.custom-model-data.type", "float");
-        toolStats.config.set("tokens.data.critical-strikes.custom-model-data.value", 1001);
+        addConfigValue("tokens.data.critical-strikes.custom-model-data.enabled", false);
+        addConfigValue("tokens.data.critical-strikes.custom-model-data.type", "float");
+        addConfigValue("tokens.data.critical-strikes.custom-model-data.value", 1001);
 
         // trident throws token
-        toolStats.logger.info("Adding new token to config: trident-throws");
-        toolStats.config.set("tokens.data.trident-throws.title", "&7ToolStats: &8Trident Throws Token");
-        toolStats.config.set("tokens.data.trident-throws.lore", List.of(
+        addConfigValue("tokens.data.trident-throws.title", "&7ToolStats: &8Trident Throws Token");
+        addConfigValue("tokens.data.trident-throws.lore", List.of(
                 "&8Combine with a trident in an anvil to track times thrown.",
                 "&8Uses &7{levels} &8level."
         ));
-        toolStats.config.set("tokens.data.trident-throws.levels", 1);
-        toolStats.config.set("tokens.data.trident-throws.material", "PAPER");
+        addConfigValue("tokens.data.trident-throws.levels", 1);
+        addConfigValue("tokens.data.trident-throws.material", "PAPER");
 
-        toolStats.config.set("tokens.data.trident-throws.custom-model-data.enabled", false);
-        toolStats.config.set("tokens.data.trident-throws.custom-model-data.type", "float");
-        toolStats.config.set("tokens.data.trident-throws.custom-model-data.value", 1001);
+        addConfigValue("tokens.data.trident-throws.custom-model-data.enabled", false);
+        addConfigValue("tokens.data.trident-throws.custom-model-data.type", "float");
+        addConfigValue("tokens.data.trident-throws.custom-model-data.value", 1001);
 
         // bosses-killed stuff
-        toolStats.logger.info("Adding enabled.bosses-killed.wither");
-        toolStats.config.set("enabled.bosses-killed.wither", true);
-        toolStats.logger.info("Adding enabled.bosses-killed.enderdragon");
-        toolStats.config.set("enabled.bosses-killed.enderdragon", true);
+        addConfigValue("enabled.bosses-killed.wither", true);
+        addConfigValue("enabled.bosses-killed.enderdragon", true);
 
         // critical strikes
-        toolStats.config.set("enabled.critical-strikes", true);
-        toolStats.logger.info("Adding enabled.critical-strikes");
+        addConfigValue("enabled.critical-strikes", true);
 
         //trident throws
-        toolStats.config.set("enabled.trident-throws", true);
-        toolStats.logger.info("Adding enabled.trident-throws");
+        addConfigValue("enabled.trident-throws", true);
 
         // default for new stats
-        toolStats.logger.info("Adding new default messages");
-        toolStats.config.set("messages.bosses-killed.wither", "&7Withers killed: &8{kills}");
-        toolStats.config.set("messages.bosses-killed.enderdragon", "&7Ender Dragons killed: &8{kills}");
-        toolStats.config.set("messages.critical-strikes", "&7Critical strikes: &8{strikes}");
-        toolStats.config.set("messages.trident-throws", "&7Times thrown: &8{times}");
+        addConfigValue("messages.bosses-killed.wither", "&7Withers killed: &8{kills}");
+        addConfigValue("messages.bosses-killed.enderdragon", "&7Ender Dragons killed: &8{kills}");
+        addConfigValue("messages.critical-strikes", "&7Critical strikes: &8{strikes}");
+        addConfigValue("messages.trident-throws", "&7Times thrown: &8{times}");
 
         // blacklist feature
         toolStats.logger.info("Adding new world-limit feature, which is disabled by default");
-        List<String> worlds = Arrays.asList("world_1", "world_2");
-        toolStats.config.set("world-limit.enabled", false);
-        toolStats.config.set("world-limit.mode", "blacklist");
-        toolStats.config.set("world-limit.worlds", worlds);
+        addConfigValue("world-limit.enabled", false);
+        addConfigValue("world-limit.mode", "blacklist");
+        addConfigValue("world-limit.worlds", List.of("world_1", "world_2"));
 
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config.yml!", exception);
+        updateTokenLore();
+
+        // these keys were old from different things in the past, so we just remove them
+        toolStats.config.set("messages.flight-time-old", null);
+        toolStats.config.set("messages.shift-click-warning", null);
+    }
+
+    private void updateTokenLore() {
+        ConfigurationSection tokens = toolStats.config.getConfigurationSection("tokens.data");
+
+        if (tokens == null) {
+            throw new IllegalStateException("Missing tokens.data configuration section!");
         }
-        toolStats.loadConfig();
-        toolStats.logger.info("Config has been updated to version 15. A copy of version 14 has been saved as config-14.yml");
+
+        String levelsLine = "&8Uses &7{levels} &8level.";
+
+        for (String token : tokens.getKeys(false)) {
+            String path = "tokens.data." + token + ".lore";
+
+            if (!toolStats.config.isList(path)) {
+                toolStats.logger.warn("Skipping invalid token lore at {}.", path);
+                continue;
+            }
+
+            List<String> lore = new ArrayList<>(toolStats.config.getStringList(path));
+
+            if (!lore.contains(levelsLine)) {
+                lore.add(levelsLine);
+                addConfigValue(path, lore);
+            }
+        }
     }
 }

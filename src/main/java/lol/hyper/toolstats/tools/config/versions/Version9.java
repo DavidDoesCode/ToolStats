@@ -19,14 +19,9 @@ package lol.hyper.toolstats.tools.config.versions;
 
 import lol.hyper.toolstats.ToolStats;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
-public class Version9 {
-
-    private final ToolStats toolStats;
+public class Version9 extends ConfigVersion {
 
     /**
      * Used for updating from version 8 to 9.
@@ -34,33 +29,24 @@ public class Version9 {
      * @param toolStats ToolStats instance.
      */
     public Version9(ToolStats toolStats) {
-        this.toolStats = toolStats;
+        super(toolStats, 8, 9);
     }
 
     /**
-     * Perform the config update.
+     * Apply configuration changes for version 9.
      */
-    public void update() {
-        // save the old config first
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config-8.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config-8.yml!", exception);
-        }
-
-        toolStats.logger.info("Updating config.yml to version 9.");
-        toolStats.config.set("config-version", 9);
-
+    @Override
+    protected void applyChanges() {
         toolStats.logger.info("Adding new tokens configuration! Don't worry, this is disabled by default.");
-        toolStats.logger.info("You can find more information here: https://github.com/hyperdefined/ToolStats/wiki/Token-System");
+        toolStats.logger.info("You can find more information here: https://docs.hyper.lol/plugins/toolstats/tokens/");
         // false by default so it doesn't break servers on updating
-        toolStats.config.set("tokens.enabled", false);
-        toolStats.config.set("tokens.craft-tokens", true);
+        addConfigValue("tokens.enabled", false);
+        addConfigValue("tokens.craft-tokens", true);
 
-        List<String> tokenComments = new ArrayList<>();
-        tokenComments.add("Use token system for tracking stats.");
-        tokenComments.add("See https://github.com/hyperdefined/ToolStats/wiki/Token-System");
-        toolStats.config.setComments("tokens", tokenComments);
+        toolStats.config.setComments("tokens", List.of(
+                "Use token system for tracking stats.",
+                "See https://docs.hyper.lol/plugins/toolstats/tokens/"
+        ));
 
         addToken("player-kills", "&7ToolStats: &8Player Kills Token", "&8Combine with a melee or ranged weapon in an anvil to track player kills.");
         addToken("mob-kills", "&7ToolStats: &8Mob Kills Token", "&8Combine with a melee or ranged weapon in an anvil to track mob kills.");
@@ -71,31 +57,19 @@ public class Version9 {
         addToken("damage-taken", "&7ToolStats: &8Damage Taken Token", "&8Combine with an armor piece in an anvil to track damage taken.");
         addToken("arrows-shot", "&7ToolStats: &8Arrows Shot Token", "&8Combine with a bow or crossbow in an anvil to track arrows shot.");
         addToken("flight-time", "&7ToolStats: &8Flight Time Token", "&8Combine with an elytra in an anvil to track flight time.");
-        addToken("reset", "&7ToolStats: &8Reset Token", "&8Combine in an anvil with to reset ALL stats for this item. Tokens on this item stay.");
-
-        // save the config and reload it
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config.yml!", exception);
-        }
-        toolStats.loadConfig();
-        toolStats.logger.info("Config has been updated to version 9. A copy of version 8 has been saved as config-8.yml");
+        addToken("reset", "&7ToolStats: &8Reset Token", "&8Combine with an item in an anvil to reset ALL stats for that item. Tokens on this item stay.");
     }
 
     /**
-     * Add a given token to the config. Made this since I was lazy.
+     * Add a token to the configuration.
      *
      * @param tokenType The token type to add.
      * @param title     The title for the item.
      * @param lore      The lore of the item.
      */
     private void addToken(String tokenType, String title, String lore) {
-        toolStats.logger.info("Adding token type configuration for {}", tokenType);
-        toolStats.config.set("tokens.data." + tokenType + ".title", title);
-        List<String> loreList = new ArrayList<>();
-        loreList.add(lore);
-        toolStats.config.set("tokens.data." + tokenType + ".lore", loreList);
-        toolStats.config.set("tokens.data." + tokenType + ".levels", 1);
+        addConfigValue("tokens.data." + tokenType + ".title", title);
+        addConfigValue("tokens.data." + tokenType + ".lore", List.of(lore));
+        addConfigValue("tokens.data." + tokenType + ".levels", 1);
     }
 }

@@ -19,12 +19,7 @@ package lol.hyper.toolstats.tools.config.versions;
 
 import lol.hyper.toolstats.ToolStats;
 
-import java.io.File;
-import java.io.IOException;
-
-public class Version7 {
-
-    private final ToolStats toolStats;
+public class Version7 extends ConfigVersion {
 
     /**
      * Used for updating from version 6 to 7.
@@ -32,37 +27,15 @@ public class Version7 {
      * @param toolStats ToolStats instance.
      */
     public Version7(ToolStats toolStats) {
-        this.toolStats = toolStats;
+        super(toolStats, 6, 7);
     }
 
     /**
-     * Perform the config update.
+     * Apply configuration changes for version 7.
      */
-    public void update() {
-        // save the old config first
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config-6.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config-6.yml!", exception);
-        }
-
-        // we make this super verbose so that admins can see what's being added
-        toolStats.logger.info("Updating config.yml to version 7.");
-        toolStats.config.set("config-version", 7);
-
-        toolStats.logger.info("Adding messages.flight-time to config.yml.");
-        toolStats.config.set("messages.flight-time", "&7Flight time: &8{time}");
-
-        toolStats.logger.info("Adding enabled.flight-time to config.yml.");
-        toolStats.config.set("enabled.flight-time", true);
-
-        // save the config and reload it
-        try {
-            toolStats.config.save("plugins" + File.separator + "ToolStats" + File.separator + "config.yml");
-        } catch (IOException exception) {
-            toolStats.logger.error("Unable to save config.yml!", exception);
-        }
-        toolStats.loadConfig();
-        toolStats.logger.info("Config has been updated to version 7. A copy of version 6 has been saved as config-6.yml");
+    @Override
+    protected void applyChanges() {
+        addConfigValue("messages.flight-time", "&7Flight time: &8{time}");
+        addConfigValue("enabled.flight-time", true);
     }
 }
