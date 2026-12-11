@@ -33,6 +33,12 @@ permissions:
   toolstats.add:
     description: Allows the usage of /toolstats add.
     default: op
+  toolstats.disable.shiftcraft.createdate:
+    description: Allows crafting without timestamp
+    default: false
+  toolstats.disable.shifttrade.createdate:
+    description: Allows trading without timestamp
+    default: false
 
 dependencies:
   server:
