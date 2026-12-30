@@ -13,8 +13,13 @@ repositories {
     maven("https://jitpack.io")
 }
 
+// Paper version to compile against. CI overrides it with -PpaperVersion=<version> to check
+// every supported version; the default is the oldest one and must match api-version in
+// paper-plugin.yml.
+val paperVersion = providers.gradleProperty("paperVersion").getOrElse("26.3")
+
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.3.build.+")
+    compileOnly("io.papermc.paper:paper-api:$paperVersion.build.+")
     compileOnly("dev.rosewood:rosestacker:1.5.42")
     compileOnly("org.codeberg.hyperdefined:hyperlib:1.0.17:all")
 }

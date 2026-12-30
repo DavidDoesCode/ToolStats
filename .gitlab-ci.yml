@@ -1,0 +1,163 @@
+# Builds and releases the ToolStats plugin jar.
+#
+# Runs only on master_mcv, which is not this project's default branch.
+#
+# One jar runs on every Paper version in SUPPORTED_PAPER. It is published once
+# per version, using the same scheme as our SternalBoard and CoreProtect forks:
+#
+#   <plugin version>-paper<paper version>-b<pipeline number>
+#   e.g. 2.0.8-fix-paper26.4.1-b17
+#
+# Every pipeline:
+#   1. builds build/libs/toolstats-<plugin version>.jar against the oldest
+#      supported Paper version, and checks that the newer ones compile too
+#   2. for each supported Paper version, uploads the jar to the generic package
+#      registry as package "toolstats", under its full version AND under
+#      "paper<paper version>-latest"
+#   3. creates a git tag + GitLab release for each of those full versions,
+#      linking the jar
+#
+# Download a pinned build:
+#
+#   curl --header "JOB-TOKEN: $CI_JOB_TOKEN" -o ToolStats.jar \
+#     "$CI_API_V4_URL/projects/<id>/packages/generic/toolstats/2.0.8-fix-paper26.4.1-b17/ToolStats-2.0.8-fix-paper26.4.1-b17.jar"
+#
+# or the newest build for a Paper version:
+#
+#     ".../packages/generic/toolstats/paper26.4.1-latest/ToolStats-paper26.4.1-latest.jar"
+
+stages:
+  - build
+  - release
+
+workflow:
+  rules:
+    # Tag and merge request pipelines have no CI_COMMIT_BRANCH, so neither they
+    # nor the tags created by the release job start a pipeline.
+    - if: $CI_COMMIT_BRANCH == "master_mcv"
+
+default:
+  image: eclipse-temurin:25-jdk
+
+variables:
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+  GRADLE_CLI_OPTS: "--no-daemon --console=plain"
+  PACKAGE_NAME: "toolstats"
+  # Space-separated. The oldest one is PAPER_VERSION in build-jar; the others are
+  # the matrix in compile-check.
+  SUPPORTED_PAPER: "26.3 26.4 26.4.1"
+
+.gradle:
+  stage: build
+  cache:
+    key:
+      prefix: "paper-$PAPER_VERSION"
+      files:
+        - gradle/wrapper/gradle-wrapper.properties
+        - build.gradle.kts
+    paths:
+      - .gradle-home/caches
+      - .gradle-home/wrapper
+
+build-jar:
+  extends: .gradle
+  variables:
+    PAPER_VERSION: "26.3"
+  script:
+    - ./gradlew $GRADLE_CLI_OPTS build -PpaperVersion=$PAPER_VERSION
+    - |
+      set -eu
+      JAR=$(ls build/libs/toolstats-*.jar | head -n 1)
+      if [ -z "$JAR" ]; then echo "No jar in build/libs/" >&2; exit 1; fi
+      PLUGIN_VERSION=$(basename "$JAR" .jar | sed 's/^toolstats-//')
+      echo "Built $JAR -> version $PLUGIN_VERSION, build $CI_PIPELINE_IID (Paper $SUPPORTED_PAPER)"
+      {
+        echo "JAR_PATH=$JAR"
+        echo "PLUGIN_VERSION=$PLUGIN_VERSION"
+      } > build.env
+  artifacts:
+    name: "ToolStats-$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - build/libs/toolstats-*.jar
+    reports:
+      dotenv: build.env
+    expire_in: 30 days
+
+# Nothing is released unless the source also compiles against the newer versions.
+compile-check:
+  extends: .gradle
+  parallel:
+    matrix:
+      - PAPER_VERSION: ["26.4", "26.4.1"]
+  script:
+    - ./gradlew $GRADLE_CLI_OPTS build -PpaperVersion=$PAPER_VERSION
+
+release:
+  stage: release
+  needs:
+    - job: build-jar
+      artifacts: true
+    - job: compile-check
+      artifacts: false
+  # Releases go out one at a time.
+  resource_group: release
+  script:
+    - command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl >/dev/null; }
+    - |
+      set -eu
+      PKG_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME"
+
+      upload() {
+        echo "Uploading $JAR_PATH -> $PACKAGE_NAME/$1/$2"
+        curl --fail --silent --show-error \
+          --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+          --upload-file "$JAR_PATH" \
+          "$PKG_URL/$1/$2"
+        echo
+      }
+
+      publish() {
+        PAPER="$1"
+        BUILD_VERSION="$PLUGIN_VERSION-paper$PAPER-b$CI_PIPELINE_IID"
+        FILE="ToolStats-$BUILD_VERSION.jar"
+        LATEST="paper$PAPER-latest"
+
+        upload "$BUILD_VERSION" "$FILE"
+        upload "$LATEST" "ToolStats-$LATEST.jar"
+
+        # Creating the release also creates the tag at this commit.
+        cat > release.json <<EOF
+      {
+        "name": "ToolStats $BUILD_VERSION",
+        "tag_name": "$BUILD_VERSION",
+        "ref": "$CI_COMMIT_SHA",
+        "description": "Built from $CI_COMMIT_SHORT_SHA on $CI_COMMIT_BRANCH for Paper $PAPER. The same jar runs on Paper $SUPPORTED_PAPER.",
+        "assets": {
+          "links": [
+            {
+              "name": "$FILE",
+              "url": "$PKG_URL/$BUILD_VERSION/$FILE",
+              "direct_asset_path": "/$FILE",
+              "link_type": "package"
+            }
+          ]
+        }
+      }
+      EOF
+        STATUS=$(curl --silent --output release-response.json --write-out '%{http_code}' \
+          --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+          --header "Content-Type: application/json" \
+          --data @release.json \
+          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases")
+        case "$STATUS" in
+          201) echo "Created release and tag $BUILD_VERSION" ;;
+          409) echo "Release $BUILD_VERSION already exists (job retry); leaving it" ;;
+          *) echo "Release API returned $STATUS:" >&2; cat release-response.json >&2; exit 1 ;;
+        esac
+        echo "Release:  $CI_PROJECT_URL/-/releases/$BUILD_VERSION"
+      }
+
+      for VERSION in $SUPPORTED_PAPER; do
+        publish "$VERSION"
+      done
+      echo "Packages: $CI_PROJECT_URL/-/packages"

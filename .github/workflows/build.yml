@@ -1,3 +1,14 @@
+# Builds the ToolStats plugin jar and releases it from master_mcv.
+#
+# One jar runs on every Paper version in SUPPORTED_PAPER. Each push to
+# master_mcv (or manual run on it) compiles against all of them, then publishes
+# that jar as one GitHub release per version:
+#
+#   <plugin version>-paper<paper version>-gh<run number>
+#   e.g. 2.0.8-fix-paper26.4.1-gh17
+#
+# GitLab releases the same way (.gitlab-ci.yml) but ends its tags in -b<number>.
+# The two count builds separately, so sharing a suffix would make tags collide.
 name: Build
 
 on:
@@ -10,13 +21,21 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces its running build. Release runs each get
+# their own group, so they are never cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   build:
+    name: Build (Paper ${{ matrix.paper }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep in sync with SUPPORTED_PAPER in the release job.
+        paper: [ '26.3', '26.4', '26.4.1' ]
 
     steps:
       - name: Checkout
@@ -32,12 +51,65 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build
-        run: ./gradlew build
+        run: ./gradlew build -PpaperVersion=${{ matrix.paper }}
 
+      # The jar built against the oldest version is the one that gets released.
       - name: Upload jar
+        if: matrix.paper == '26.3'
         uses: actions/upload-artifact@v7
         with:
           name: ToolStats-${{ github.sha }}
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    name: Release
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master_mcv'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download jar
+        uses: actions/download-artifact@v8
+        with:
+          name: ToolStats-${{ github.sha }}
+          path: dist
+
+      - name: Create releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Space-separated, oldest first: the last one is marked "Latest".
+          SUPPORTED_PAPER: "26.3 26.4 26.4.1"
+        run: |
+          set -euo pipefail
+          JAR=$(ls dist/toolstats-*.jar | head -n 1)
+          PLUGIN_VERSION=$(basename "$JAR" .jar | sed 's/^toolstats-//')
+
+          for PAPER in $SUPPORTED_PAPER; do
+            TAG="$PLUGIN_VERSION-paper$PAPER-gh$GITHUB_RUN_NUMBER"
+            FILE="ToolStats-$TAG.jar"
+
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              echo "Release $TAG already exists (job re-run); leaving it"
+              continue
+            fi
+
+            # Push the tag with git instead of letting the release API create it: the
+            # API can demand the "workflows" permission, which GITHUB_TOKEN cannot
+            # have, when the commit's workflow files differ from the default branch.
+            git tag --force "$TAG" "$GITHUB_SHA"
+            git push origin "refs/tags/$TAG"
+
+            cp "$JAR" "$FILE"
+            gh release create "$TAG" "$FILE" \
+              --verify-tag \
+              --latest \
+              --title "ToolStats $TAG" \
+              --notes "Built from ${GITHUB_SHA::8} on $GITHUB_REF_NAME for Paper $PAPER. The same jar runs on Paper $SUPPORTED_PAPER."
+          done
